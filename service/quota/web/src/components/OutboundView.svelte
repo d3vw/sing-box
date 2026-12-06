@@ -272,29 +272,13 @@
 
 <section class="cxv obv" id="ob">
   <div class="cxv-hd">
-    <div class="cxv-ttl"><h2>{t.obTitle}</h2><p>{t.obNote}</p></div>
+    <div class="cxv-ttl"><h2>{t.obTitle}</h2></div>
     {#if nodes.profiles.length}
       <div class="obv-tools">
         <button type="button" class="btn-sec ob-sm" id="ob-testall" onclick={testAll}>{@html ico("speed", 15)}{t.obTestAll}</button>
         <button type="button" class="btn-pri ob-sm" id="ob-add" disabled={nodes.profiles.length >= MAX_NODES} onclick={() => open("")}>{@html ico("plus", 15, 1.7)}{t.obAdd}</button>
       </div>
     {/if}
-  </div>
-  <!-- The route: your device ┄ the server ┄ the outbound in use ┄ the internet, the dashes flowing right. -->
-  <div class="route" class:on={!!active} aria-hidden="true">
-    <span class="stop">{@html ico("device", 15)}<span class="lbl l">{t.routeYou}</span></span>
-    <i></i>
-    <span class="stop">{@html ico("server", 15)}<span class="lbl c">{t.routeServer}</span></span>
-    <i></i>
-    {#if !nodes.profiles.length}
-      <span class="stop add">{@html ico("plus", 16, 1.7)}<span class="lbl c">{t.routeNode}</span></span>
-    {:else}
-      {#key nodes.active}
-        <span class="pill" class:node={!!active}><span>{active ? active.name : t.obDefault}</span>{#if activeLat?.busy}<span class="pill-lat"><span class="spin"></span></span>{:else if activeLat?.err}<span class="pill-lat obp-lat poor">{t.obFail}</span>{:else if activeLat && activeLat.ms != null}<span class="pill-lat obp-lat {tone(activeLat.ms)}">{activeLat.ms} ms</span>{/if}<span class="lbl c">{t.obCurrent}</span></span>
-      {/key}
-    {/if}
-    <i></i>
-    <span class="stop">{@html ico("globe", 15)}<span class="lbl r">{t.routeNet}</span></span>
   </div>
   <div class="obv-body" class:solo={editing === null && nodes.profiles.length > 0}>
     <div class="obl" id="ob-list" role="radiogroup" aria-label={t.obTitle} bind:this={list}>

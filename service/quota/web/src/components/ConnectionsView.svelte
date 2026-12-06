@@ -311,7 +311,7 @@
 <section class="cxv" id="cx">
   {#if nq}<NqPanel {nq} />{/if}
   <div class="cxv-hd">
-    <div class="cxv-ttl"><h2>{t.cxTitle}</h2><p>{t.cxNote}</p></div>
+    <div class="cxv-ttl"><h2>{t.cxTitle}</h2></div>
     <p class="cxv-sums">
       {@render sum(t.cxClosedTotal, snap ? snap.closed_total : initial.closed, null, "", true)}
       {@render sum(t.cxUpShort, snap ? fmtBytes(snap.upload) : "–", "up", t.cxUp)}

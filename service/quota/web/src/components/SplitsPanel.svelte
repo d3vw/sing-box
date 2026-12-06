@@ -8,7 +8,7 @@
   import RoutePick, { type PickOption } from "./RoutePick.svelte";
   import { fmtBytes } from "../lib/conns.svelte";
   import { findNode, nodes } from "../lib/outbound.svelte";
-  import { tr, ui } from "../lib/state.svelte";
+  import { dismissable, tr, ui } from "../lib/state.svelte";
   import { ico } from "../lib/icons";
   import Rich from "./Rich.svelte";
 
@@ -81,6 +81,10 @@
       asking = false;
     }
   }
+  // The one group whose hosts list is open.
+  let hostsOpen = $state<string | null>(null);
+  const hostsBox: Record<string, HTMLElement> = {};
+  $effect(() => dismissable(() => (hostsOpen ? hostsBox[hostsOpen] : undefined), () => hostsOpen !== null, () => (hostsOpen = null)));
   const answerGroup = $derived(answer ? groups.find((g) => g.id === answer!.group) : undefined);
 </script>
 
@@ -97,7 +101,7 @@
 {#if groups.length}
   <section class="sp" aria-labelledby="sp-h">
     <div class="sp-hd">
-      <div class="sp-ttl"><h3 id="sp-h">{t.spTitle}</h3><p>{node ? t.spNodeNote(node.name) : t.spNote}</p></div>
+      <div class="sp-ttl"><h3 id="sp-h">{t.spTitle}</h3></div>
       <form class="sp-ask" class:bad={!!bad} onsubmit={ask}>
         <span class="sp-ask-box">
           {@html ico("search", 15)}
@@ -137,7 +141,7 @@
         <li class="spg" class:idle={!g.conns && !g.active} class:hot={hot === g.id} class:dim={hot !== null && hot !== g.id}
           style:animation-delay="{i * 40}ms" onpointerenter={() => (hot = g.id)} onpointerleave={() => (hot = answer ? answer.group : null)}>
           <div class="spg-hd">
-            <span class="spg-ico" style="--c:{color(i, g)}">{@html ico(groupIcon(g), 16)}</span>
+            <span class="spg-ico" style="--c:{color(i, g)}">{@html ico(groupIcon(g), 16)}{#if g.active}<span class="spg-live" role="img" title={t.spActive(g.active)} aria-label={t.spActive(g.active)}>{g.active}</span>{/if}</span>
             <b>{name(g)}</b>
             <span class="spg-v"><span>{fmtBytes(bytes(g))}</span>{#if sum}{" · " + pct(bytes(g)) + "%"}{/if}</span>
           </div>
@@ -151,14 +155,19 @@
             <span class="spg-l">{t.spOut}</span>
             {@render outs(g)}
           </div>
-          <div class="spg-meta">
-            {#if g.active}<span class="spg-live"><i></i>{t.spActive(g.active)}</span>{/if}
-            <span>{t.spToday(g.conns)}</span>
-          </div>
-          <div class="spg-hosts" title={g.hosts.join("\n")}>{g.hosts.length ? g.hosts.join(" · ") : " "}</div>
+          {#if g.hosts.length}
+            <div class="spg-route">
+              <span class="spg-l">{t.spHostsL}</span>
+              <div class="sp-hosts" bind:this={hostsBox[g.id]}>
+                <button type="button" class="sp-hosts-btn" aria-expanded={hostsOpen === g.id} aria-controls="sp-hosts-{i}" aria-label={name(g) + " · " + t.spHostsL + " " + t.spHosts(g.hosts.length)}
+                  onclick={() => (hostsOpen = hostsOpen === g.id ? null : g.id)}><span>{t.spHosts(g.hosts.length)}</span><svg aria-hidden="true" width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M3 4.5 6 7.5l3-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+                {#if hostsOpen === g.id}<ul class="sp-hosts-pop" id="sp-hosts-{i}">{#each g.hosts as h (h)}<li>{h}</li>{/each}</ul>{/if}
+              </div>
+            </div>
+          {/if}
         </li>
       {/each}
     </ul>
-    <p class="sp-ft">{splits.failed ? t.spFailed : splits.choosable && groups.some((g) => picks(g).length > 1) ? t.spFootPick : t.spFoot}</p>
+    {#if splits.failed}<p class="sp-ft">{t.spFailed}</p>{/if}
   </section>
 {/if}
