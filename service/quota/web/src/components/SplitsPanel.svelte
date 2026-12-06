@@ -10,6 +10,7 @@
   import { findNode, nodes } from "../lib/outbound.svelte";
   import { tick } from "svelte";
   import { flip } from "svelte/animate";
+  import { fade } from "svelte/transition";
   import { clamp, dismissable, load, reduced, store, tr, ui } from "../lib/state.svelte";
   import { ico } from "../lib/icons";
   import Rich from "./Rich.svelte";
@@ -50,6 +51,14 @@
     ids.splice(to > from ? to - 1 : to, 0, id);
     order = ids;
     store(ORDER_KEY, JSON.stringify(ids));
+  }
+
+  // A spring that settles without a bounce (Motion's spring, 0.35s, bounce 0.1),
+  // sampled for svelte's flip.
+  const SETTLE = [0, 0.0827, 0.2515, 0.4328, 0.5933, 0.7215, 0.8172, 0.885, 0.9309, 0.9607, 0.9793, 0.9903, 0.9964, 0.9996, 1.001, 1, 1];
+  function settle(p: number) {
+    const x = p * (SETTLE.length - 1), i = Math.min(SETTLE.length - 2, Math.floor(x));
+    return SETTLE[i] + (SETTLE[i + 1] - SETTLE[i]) * (x - i);
   }
 
   // Dragging a card by its grip: the card stays where it is and a line marks
@@ -257,7 +266,7 @@
     <ul class="sp-list" bind:this={list}>
       {#each shown as g, i (g.id)}
         <li class="spg" class:idle={!g.conns && !g.active} class:hot={hot === g.id} class:dim={hot !== null && hot !== g.id} class:lifted={dragging === g.id}
-          style:animation-delay="{i * 40}ms" animate:flip={{ duration: reduced ? 0 : 260 }}
+          style:animation-delay="{i * 40}ms" animate:flip={{ duration: reduced ? 0 : 500, easing: settle }}
           onpointerenter={() => { if (!dragging) hot = g.id; }} onpointerleave={() => { if (!dragging) hot = answer ? answer.group : null; }}>
           <button type="button" class="spg-grip" data-grip={g.id} aria-label={t.spDrag(name(g))}
             onpointerdown={(e) => dragStart(e, g.id)} onpointermove={dragMove} onpointerup={() => dragEnd(true)} onpointercancel={() => dragEnd(false)}
@@ -283,7 +292,7 @@
               <div class="sp-hosts" role="group" bind:this={hostsBox[g.id]} onpointerenter={(e) => hostsEnter(e, g.id)} onpointerleave={(e) => hostsLeave(e, g.id)}>
                 <button type="button" class="sp-hosts-btn" aria-expanded={hostsOpen === g.id} aria-controls="sp-hosts-{i}" aria-label={name(g) + " · " + t.spHostsL + " " + t.spHosts(g.hosts.length)}
                   onclick={() => hostsClick(g.id)}><span>{t.spHosts(g.hosts.length)}</span><svg aria-hidden="true" width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M3 4.5 6 7.5l3-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
-                {#if hostsOpen === g.id}<ul class="sp-hosts-pop" id="sp-hosts-{i}">{#each g.hosts as h (h)}<li>{h}</li>{/each}</ul>{/if}
+                {#if hostsOpen === g.id}<ul class="sp-hosts-pop" id="sp-hosts-{i}" out:fade={{ duration: reduced ? 0 : 120 }}>{#each g.hosts as h (h)}<li>{h}</li>{/each}</ul>{/if}
               </div>
             </div>
           {/if}

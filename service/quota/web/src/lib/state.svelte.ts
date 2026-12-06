@@ -155,6 +155,31 @@ export const slotRange = (s: number) => {
  * Calls close on a pointerdown outside box or on Escape while isOpen();
  * returns the cleanup for $effect.
  */
+// Modal dialogs: closing plays the .out animation first (the length of
+// DIALOG_OUT_MS in app.css), and opening again cancels a close under way.
+const DIALOG_OUT_MS = 160;
+const closing = new WeakMap<HTMLDialogElement, number>();
+export function openDialog(d: HTMLDialogElement | undefined) {
+  if (!d) return;
+  clearTimeout(closing.get(d));
+  closing.delete(d);
+  d.classList.remove("out");
+  if (!d.open) d.showModal();
+}
+export function closeDialog(d: HTMLDialogElement | undefined) {
+  if (!d?.open || closing.has(d)) return;
+  if (reduced) {
+    d.close();
+    return;
+  }
+  d.classList.add("out");
+  closing.set(d, window.setTimeout(() => {
+    closing.delete(d);
+    d.classList.remove("out");
+    d.close();
+  }, DIALOG_OUT_MS));
+}
+
 export function dismissable(box: () => HTMLElement | undefined, isOpen: () => boolean, close: () => void) {
   const down = (e: PointerEvent) => {
     const b = box();

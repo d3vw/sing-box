@@ -3,7 +3,7 @@
   import type { Profile } from "../lib/types";
   import { findNode, latency, nodeAPI, nodes, parseSS, setNodes } from "../lib/outbound.svelte";
   import { shiny } from "../lib/shiny";
-  import { clamp, tr } from "../lib/state.svelte";
+  import { clamp, closeDialog, openDialog, tr } from "../lib/state.svelte";
   import { toast } from "../lib/toast.svelte";
   import { ask } from "../lib/ask.svelte";
   import { ico, XIcon } from "../lib/icons";
@@ -109,6 +109,8 @@
   let selOpen = $state(false);
   let select = $state<CipherSelect>();
   let dlg = $state<HTMLDialogElement>();
+  // Kept while the dialog fades out, after editing is cleared.
+  let heading = $state("");
   let downOnBackdrop = false;
   let nameInput = $state<HTMLInputElement>();
   let importInput = $state<HTMLInputElement>();
@@ -140,7 +142,8 @@
     st = { test: "idle", ms: 0, why: "", whyKey: "" };
     showPw = false;
     importText = "";
-    if (!dlg?.open) dlg?.showModal();
+    heading = p ? t.obEditTitle : t.obNewTitle;
+    openDialog(dlg);
     await tick();
     (p ? nameInput : importInput)?.focus({ preventScroll: true });
   }
@@ -149,7 +152,7 @@
     if (!force && dirty && !(await askDiscard())) return;
     editing = null;
     select?.close();
-    dlg?.close();
+    closeDialog(dlg);
   }
 
   function runImport() {
@@ -297,7 +300,7 @@
       onpointerdown={(e) => (downOnBackdrop = e.target === dlg)}
       onclick={(e) => { if (downOnBackdrop && e.target === dlg) close(false); downOnBackdrop = false; }}>
       <form class="obe" id="ob-form" novalidate autocomplete="off" onsubmit={submit}>
-        <div class="obe-hd"><h3 id="ob-form-title">{editing ? t.obEditTitle : t.obNewTitle}</h3><button type="button" class="toast-x" id="ob-close" aria-label={t.obCancel} onclick={() => close(false)}>{@html XIcon}</button></div>
+        <div class="obe-hd"><h3 id="ob-form-title">{heading}</h3><button type="button" class="toast-x" id="ob-close" aria-label={t.obCancel} onclick={() => close(false)}>{@html XIcon}</button></div>
         <div class="obe-imp">
           <input id="ob-import" placeholder={t.obImportPh} autocomplete="off" spellcheck="false" data-1p-ignore bind:value={importText} bind:this={importInput}
             onkeydown={(e) => { if (e.key === "Enter") { e.preventDefault(); runImport(); } }}

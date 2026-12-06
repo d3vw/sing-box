@@ -1,6 +1,9 @@
 /* Archivo, the face of every number; its width axis lets the remaining figure stretch to 118%. Served by the portal (public/fonts). */
 @font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(/fonts/archivo-latin.woff2) format("woff2-variations"),url(/fonts/archivo-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{
+  /* Springs from Motion's spring() as CSS linear(): --spring-pop 0.3s bounce 0.15, --spring-dlg 0.35s bounce 0.12 (they run longer to settle). */
+  --spring-pop:linear(0, 0.1157, 0.3366, 0.5536, 0.7259, 0.8465, 0.9234, 0.9681, 0.9916, 1.0023, 1.0059, 1.0061, 1.005, 1.0035, 1.0023, 1.0014, 1.0007, 1);
+  --spring-dlg:linear(0, 0.0873, 0.2644, 0.453, 0.6176, 0.7468, 0.8409, 0.9057, 0.9479, 0.974, 0.9891, 0.9973, 1.0012, 1.0027, 1);
   --sans:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
   --num:"Archivo","Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
   --page:#e3e5e1;--seg:#d6d9d4;--seg-on:#fafaf8;--seg-soft:#eceeea;
@@ -53,6 +56,8 @@ b{font-weight:600}
 
 @keyframes rise{from{transform:scaleY(0)}}
 @keyframes fade-in{from{opacity:0}}
+@keyframes fade-out{to{opacity:0}}
+@keyframes pop-in{from{opacity:0;transform:translateY(-4px) scale(.94)}}
 @keyframes sweep{from{width:0}}
 @keyframes slide{from{left:0}}
 @keyframes pop{from{opacity:0;scale:.5}}
@@ -514,8 +519,14 @@ button.peak{margin:-8px -2px;padding:8px 2px;font-size:inherit;-webkit-tap-highl
 .obd::backdrop{background:rgb(0 0 0 / .4)}
 .obd .obe{position:static;border-color:var(--panel-border);border-radius:18px;padding:20px;box-shadow:var(--pop-shadow)}
 :root:has(.obd[open]){overflow:hidden}
-@media (prefers-reduced-motion:no-preference){.obd[open]{animation:dlg-in .2s cubic-bezier(.2,.7,.2,1)}.obd[open]::backdrop{animation:fade-in .2s ease-out}}
-@keyframes dlg-in{from{opacity:0;transform:translateY(10px) scale(.98)}}
+@media (prefers-reduced-motion:no-preference){
+  .obd[open],.ask[open]{animation:dlg-in .45s var(--spring-dlg)}
+  .obd[open]::backdrop,.ask[open]::backdrop{animation:fade-in .2s ease-out}
+  .obd.out,.ask.out{animation:dlg-out .16s ease-in forwards}
+  .obd.out::backdrop,.ask.out::backdrop{animation:fade-out .16s ease-in forwards}
+}
+@keyframes dlg-in{from{opacity:0;transform:translateY(12px) scale(.97)}}
+@keyframes dlg-out{to{opacity:0;transform:translateY(6px) scale(.98)}}
 @media (max-height:720px){.obd{overflow:auto}}
 .ask{width:min(360px,calc(100vw - 32px));max-width:none;margin:auto;border:0;background:transparent;padding:0;color:inherit}
 .ask::backdrop{background:rgb(0 0 0 / .4)}
@@ -524,7 +535,6 @@ button.peak{margin:-8px -2px;padding:8px 2px;font-size:inherit;-webkit-tap-highl
 .ask-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ask-btns button{height:40px}
 .btn-pri.danger{background:var(--err-dot);color:#fff}
-@media (prefers-reduced-motion:no-preference){.ask[open]{animation:dlg-in .18s cubic-bezier(.2,.7,.2,1)}.ask[open]::backdrop{animation:fade-in .18s ease-out}}
 .obe-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .obe-hd h3{font-size:17px;font-weight:600}
 .obe-imp{display:flex;gap:8px}
@@ -546,6 +556,7 @@ button.peak{margin:-8px -2px;padding:8px 2px;font-size:inherit;-webkit-tap-highl
   .obd{width:100vw;max-height:92dvh;margin:auto 0 0;overflow:auto;overscroll-behavior:contain}
   .obd .obe{border-width:1px 0 0;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
   @keyframes dlg-in{from{transform:translateY(100%)}}
+  @keyframes dlg-out{to{transform:translateY(100%)}}
   .ob-guide-top{padding:20px 16px}
   .ob-guide-ft{padding:14px 16px}
   .ob-guide-ft .ob-sm{width:100%;height:44px;border-radius:10px;font-size:14px}
@@ -621,7 +632,7 @@ button.peak{margin:-8px -2px;padding:8px 2px;font-size:inherit;-webkit-tap-highl
 .sp-hosts-btn svg{color:var(--mute2);transition:transform .15s}
 .sp-hosts-btn[aria-expanded="true"] svg{transform:rotate(180deg)}
 .sp-hosts-btn:hover,.sp-hosts-btn[aria-expanded="true"]{background:var(--focus)}
-.sp-hosts-pop{position:absolute;top:calc(100% + 6px);left:0;z-index:30;display:flex;width:max-content;max-width:min(360px,calc(100vw - 48px));flex-direction:column;gap:6px;list-style:none;border-radius:12px;border:1px solid var(--panel-border);background:var(--panel);padding:10px 12px;font-size:13px;color:var(--ink2);box-shadow:var(--pop-shadow);animation:fade-in .15s ease-out}
+.sp-hosts-pop{position:absolute;top:calc(100% + 6px);left:0;z-index:30;display:flex;width:max-content;max-width:min(360px,calc(100vw - 48px));flex-direction:column;gap:6px;list-style:none;border-radius:12px;border:1px solid var(--panel-border);background:var(--panel);padding:10px 12px;font-size:13px;color:var(--ink2);box-shadow:var(--pop-shadow);transform-origin:12px 0;animation:pop-in .55s var(--spring-pop)}
 .sp-hosts-pop li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sp-ft{font-size:12px;line-height:1.6;color:var(--mute)}
 @media (max-width:767px){
