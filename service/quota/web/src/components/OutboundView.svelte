@@ -268,6 +268,9 @@
     <div class="obl" id="ob-list" role="radiogroup" aria-label={t.obTitle} bind:this={list}>
       {@render item(null)}
       {#each nodes.profiles as p (p.id)}{@render item(p)}{/each}
+      {#if !nodes.profiles.length}
+        <button type="button" class="obp-new" onclick={() => open("")}>{@html ico("plus", 18, 1.7)}<span><b>{t.obAdd}</b><small>{t.obAddSub}</small></span></button>
+      {/if}
     </div>
     <!-- The editor is a modal dialog: Escape and a click outside close it,
          asking first when there are unsaved changes. Escape is handled on

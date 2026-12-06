@@ -496,6 +496,14 @@ button.peak{margin:-8px -2px;padding:8px 2px;font-size:inherit;-webkit-tap-highl
 /* Cards in a row share its height; the second row takes what is left, so the actions sit bottom right. */
 .obv-body.solo .obp{grid-template-rows:auto 1fr;align-content:stretch}
 .obv-body.solo .obp:not(:has(.obp-act)){padding-bottom:14px}
+/* Shown beside the default card while there are no nodes; opens the editor. */
+.obp-new{display:flex;align-items:center;justify-content:center;gap:10px;min-height:72px;padding:12px 16px;border:1.5px dashed var(--line);border-radius:14px;background:none;color:var(--mute);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,color .15s,background-color .15s}
+.obp-new span{display:flex;flex-direction:column;gap:2px}
+.obp-new b{font-weight:600;color:var(--ink2);transition:color .15s}
+.obp-new small{font-size:12px}
+.obp-new:hover{border-color:color-mix(in oklab,var(--accent) 55%,transparent);color:var(--accent-text);background:color-mix(in oklab,var(--accent) 4%,transparent)}
+.obp-new:hover b{color:var(--accent-text)}
+.obp-new:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .obe{position:sticky;top:16px;display:flex;min-width:0;flex-direction:column;gap:14px;border-radius:14px;border:1px solid var(--row-border);background:var(--zone2);padding:16px}
 /* 线路示意：你的设备 ┄ 服务器 ┄ 当前出站 ┄ 互联网，虚线一直往右流 */
 /* 当前出站摘要 */
