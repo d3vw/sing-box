@@ -65,7 +65,7 @@ b{font-weight:600}
 
 /* 顶栏：左边节点、入站、状态；中间分页；右边主题、语言。放不下时分页换到第二行 */
 .ico{flex-shrink:0;display:block}
-.hd{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 24px}
+.hd{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 24px;padding-inline:calc(clamp(20px,2.6cqi,32px) + 1px)}
 .hd-top{display:contents}
 .hd-l{grid-column:1;grid-row:1;display:flex;min-width:0;align-items:center;gap:12px}
 .hd-r{grid-column:2;grid-row:1;justify-self:end;position:relative;display:flex;align-items:center;gap:12px}
@@ -554,9 +554,9 @@ button.peak{margin:-8px -2px;padding:8px 2px;font-size:inherit;-webkit-tap-highl
   .ob-paste-box{height:54px}
 }
 /* 我的分流：今天各分流组的流量占比、出口和最近的域名 */
-.sp{display:flex;min-width:0;flex-direction:column;gap:14px;border-top:1px solid var(--zone-line);padding-top:24px}
+.sp{display:flex;min-width:0;flex-direction:column;gap:14px;padding-top:16px}
 .sp-hd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
-.sp-hd h3{font-size:15px;font-weight:600}
+.sp-hd h3{font-size:19px;font-weight:600;letter-spacing:-.01em}
 .sp-ttl{min-width:0}
 .sp-ttl p{margin-top:4px;font-size:13px;line-height:1.5;color:var(--mute)}
 .sp-ask{flex:0 1 360px;min-width:0}
@@ -636,7 +636,7 @@ button.peak{margin:-8px -2px;padding:8px 2px;font-size:inherit;-webkit-tap-highl
 .cxv>*{flex-shrink:0}
 .cxv-hd{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px}
 .cxv-ttl{min-width:0}
-.cxv-hd h2{font-size:17px;font-weight:600}
+.cxv-hd h2{font-size:24px;font-weight:700;letter-spacing:-.015em}
 .cxv-hd .cxv-ttl p{margin-top:4px;font-size:13px;color:var(--mute)}
 .cxv-hd{align-items:center}
 .cxv-sums{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;font-size:13px;color:var(--mute)}
