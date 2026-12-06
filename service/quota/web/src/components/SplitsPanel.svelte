@@ -8,7 +8,9 @@
   import RoutePick, { type PickOption } from "./RoutePick.svelte";
   import { fmtBytes } from "../lib/conns.svelte";
   import { findNode, nodes } from "../lib/outbound.svelte";
-  import { dismissable, tr, ui } from "../lib/state.svelte";
+  import { tick } from "svelte";
+  import { flip } from "svelte/animate";
+  import { clamp, dismissable, load, reduced, store, tr, ui } from "../lib/state.svelte";
   import { ico } from "../lib/icons";
   import Rich from "./Rich.svelte";
 
@@ -17,13 +19,106 @@
     if (ui.view === "ob") return followSplits();
   });
 
-  // The groups' colors: the accent from strong to faint in the order the
-  // server names them; the rest is gray.
-  const MIX = [100, 76, 58, 43, 31, 22];
-  const color = (i: number, g: SplitGroup) =>
-    g.id === "" ? "var(--tick)" : `color-mix(in oklab,var(--accent) ${MIX[i] ?? 22}%,var(--zone2))`;
-
   const groups = $derived(splits.groups ?? []);
+
+  // The groups' colors: the accent from strong to faint in the order the
+  // server names them, so a group keeps its color when it is moved; the
+  // rest is gray.
+  const MIX = [100, 76, 58, 43, 31, 22];
+  const serverAt = $derived(new Map(groups.map((g, i) => [g.id, i])));
+  const color = (g: SplitGroup) =>
+    g.id === "" ? "var(--tick)" : `color-mix(in oklab,var(--accent) ${MIX[serverAt.get(g.id) ?? 0] ?? 22}%,var(--zone2))`;
+
+  // The member's own order of the cards, kept in this browser; groups the
+  // server adds later go at the end in its order.
+  const ORDER_KEY = "quota-split-order";
+  function savedOrder(): string[] {
+    try {
+      const v = JSON.parse(load(ORDER_KEY) ?? "[]");
+      return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+    } catch {
+      return [];
+    }
+  }
+  let order = $state(savedOrder());
+  const rank = $derived(new Map(order.map((id, i) => [id, i])));
+  const shown = $derived([...groups].sort((a, b) => (rank.get(a.id) ?? 1e9) - (rank.get(b.id) ?? 1e9)));
+  function reorder(id: string, to: number) {
+    const ids = shown.map((g) => g.id);
+    const from = ids.indexOf(id);
+    ids.splice(from, 1);
+    ids.splice(to > from ? to - 1 : to, 0, id);
+    order = ids;
+    store(ORDER_KEY, JSON.stringify(ids));
+  }
+
+  // Dragging a card by its grip: the card stays where it is and a line marks
+  // where it would land; Escape cancels.
+  let list = $state<HTMLUListElement>();
+  let dragging = $state<string | null>(null);
+  let mark = $state<{ x: number; y: number; w: number; h: number } | null>(null);
+  let dropAt = -1;
+  function dragStart(e: PointerEvent, id: string) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    dragging = id;
+    hot = null;
+    hostsOpen = null;
+    dragMove(e);
+  }
+  function dragMove(e: PointerEvent) {
+    if (!dragging || !list) return;
+    const box = list.getBoundingClientRect();
+    const rects = Array.from(list.querySelectorAll(":scope > .spg"), (el) => el.getBoundingClientRect());
+    const cols = rects.filter((r) => Math.abs(r.top - rects[0].top) < 2).length;
+    let at = 0, best = Infinity;
+    rects.forEach((r, i) => {
+      const dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right);
+      const dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom);
+      if (dx * dx + dy * dy < best) [best, at] = [dx * dx + dy * dy, i];
+    });
+    const r = rects[at];
+    const after = cols > 1 ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2;
+    const from = shown.findIndex((g) => g.id === dragging);
+    dropAt = at + (after ? 1 : 0);
+    const half = parseFloat(getComputedStyle(list).columnGap) / 2 || 5;
+    mark = dropAt === from || dropAt === from + 1 ? null
+      : cols > 1 ? { x: (after ? r.right + half : r.left - half) - box.left - 1, y: r.top - box.top, w: 2, h: r.height }
+      : { x: r.left - box.left, y: (after ? r.bottom + half : r.top - half) - box.top - 1, w: r.width, h: 2 };
+  }
+  function dragEnd(drop: boolean) {
+    const id = dragging;
+    const to = mark ? dropAt : -1;
+    dragging = null;
+    mark = null;
+    if (drop && id && to >= 0) reorder(id, to);
+  }
+  $effect(() => {
+    if (!dragging) return;
+    const root = document.documentElement;
+    root.classList.add("sp-dragging");
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") dragEnd(false);
+    };
+    addEventListener("keydown", key);
+    return () => {
+      root.classList.remove("sp-dragging");
+      removeEventListener("keydown", key);
+    };
+  });
+  // From the keyboard, the arrow keys move the card one place.
+  async function gripKey(e: KeyboardEvent, id: string) {
+    const step = ({ ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 } as Record<string, number>)[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const from = shown.findIndex((g) => g.id === id);
+    const to = clamp(from + step, 0, shown.length - 1);
+    if (to === from) return;
+    reorder(id, step > 0 ? to + 1 : to);
+    await tick();
+    list?.querySelector<HTMLElement>(`[data-grip="${CSS.escape(id)}"]`)?.focus();
+  }
   const bytes = (g: SplitGroup) => g.upload + g.download;
   const sum = $derived(groups.reduce((a, g) => a + bytes(g), 0));
   const name = (g: SplitGroup) => (g.id === "" ? t.spOther : g.name || g.id);
@@ -149,22 +244,26 @@
     {/if}
 
     <div class="cx-share sp-share" aria-hidden="true">
-      {#each groups as g, i (g.id)}
+      {#each shown as g (g.id)}
         {#if bytes(g) > 0}
           <div class:dim={hot !== null && hot !== g.id} title="{name(g)} · {fmtBytes(bytes(g))} · {pct(bytes(g))}%"
-            style="flex-grow:{bytes(g)};background:{color(i, g)}"
+            style="flex-grow:{bytes(g)};background:{color(g)}"
             onpointerenter={() => (hot = g.id)} onpointerleave={() => (hot = answer ? answer.group : null)}></div>
         {/if}
       {/each}
       {#if !sum}<div class="empty"></div>{/if}
     </div>
 
-    <ul class="sp-list">
-      {#each groups as g, i (g.id)}
-        <li class="spg" class:idle={!g.conns && !g.active} class:hot={hot === g.id} class:dim={hot !== null && hot !== g.id}
-          style:animation-delay="{i * 40}ms" onpointerenter={() => (hot = g.id)} onpointerleave={() => (hot = answer ? answer.group : null)}>
+    <ul class="sp-list" bind:this={list}>
+      {#each shown as g, i (g.id)}
+        <li class="spg" class:idle={!g.conns && !g.active} class:hot={hot === g.id} class:dim={hot !== null && hot !== g.id} class:lifted={dragging === g.id}
+          style:animation-delay="{i * 40}ms" animate:flip={{ duration: reduced ? 0 : 260 }}
+          onpointerenter={() => { if (!dragging) hot = g.id; }} onpointerleave={() => { if (!dragging) hot = answer ? answer.group : null; }}>
+          <button type="button" class="spg-grip" data-grip={g.id} aria-label={t.spDrag(name(g))}
+            onpointerdown={(e) => dragStart(e, g.id)} onpointermove={dragMove} onpointerup={() => dragEnd(true)} onpointercancel={() => dragEnd(false)}
+            onkeydown={(e) => gripKey(e, g.id)}><svg aria-hidden="true" width="8" height="14" viewBox="0 0 8 14" fill="currentColor"><circle cx="2" cy="2" r="1.3" /><circle cx="6" cy="2" r="1.3" /><circle cx="2" cy="7" r="1.3" /><circle cx="6" cy="7" r="1.3" /><circle cx="2" cy="12" r="1.3" /><circle cx="6" cy="12" r="1.3" /></svg></button>
           <div class="spg-hd">
-            <span class="spg-ico" style="--c:{color(i, g)}">{@html ico(groupIcon(g), 16)}{#if g.active}<span class="spg-live" role="img" data-tip={t.spActive(g.active)} aria-label={t.spActive(g.active)}>{g.active}</span>{/if}</span>
+            <span class="spg-ico" style="--c:{color(g)}">{@html ico(groupIcon(g), 16)}{#if g.active}<span class="spg-live" role="img" data-tip={t.spActive(g.active)} aria-label={t.spActive(g.active)}>{g.active}</span>{/if}</span>
             <b>{name(g)}</b>
             <span class="spg-v"><span>{fmtBytes(bytes(g))}</span>{#if sum}{" · " + pct(bytes(g)) + "%"}{/if}</span>
           </div>
@@ -190,6 +289,7 @@
           {/if}
         </li>
       {/each}
+      {#if mark}<li class="sp-mark" aria-hidden="true" style="left:{mark.x}px;top:{mark.y}px;width:{mark.w}px;height:{mark.h}px"></li>{/if}
     </ul>
     {#if splits.failed}<p class="sp-ft">{t.spFailed}</p>{/if}
   </section>

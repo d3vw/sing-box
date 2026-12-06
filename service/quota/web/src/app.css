@@ -470,8 +470,10 @@ button.peak{margin:-8px -2px;padding:8px 2px;font-size:inherit;-webkit-tap-highl
 .obp-s .num{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .obp-s .tag{padding:0 5px;font-size:11px}
 .obp-lat{min-width:52px;font-family:var(--num);font-size:12px;font-variant-numeric:tabular-nums;text-align:right;color:var(--mute2)}
+.obp-lat:not(:empty){display:inline-grid;height:30px;min-width:0;justify-self:start;place-items:center;border-radius:8px;background:var(--chip2);padding:0 10px;font-weight:600}
+.obp-lat:not(:empty):has(.spin){width:30px;padding:0}
 .obp-lat .spin{display:inline-block;width:12px;height:12px;vertical-align:-2px}
-.obp-lat.good{color:var(--ok)}.obp-lat.fair{color:var(--warn)}.obp-lat.poor{color:var(--err)}
+.obp-lat.good{background:color-mix(in oklab,var(--ok-dot) 16%,transparent);color:var(--ok)}.obp-lat.fair{background:color-mix(in oklab,var(--warn-dot) 18%,transparent);color:var(--warn)}.obp-lat.poor{background:color-mix(in oklab,var(--err-dot) 14%,transparent);color:var(--err)}
 .obp-act{display:flex;gap:2px}
 .obp-b{display:grid;width:30px;height:30px;place-items:center;border-radius:8px;color:var(--mute2);transition:background-color .15s,color .15s}
 .obp-b:hover{background:var(--chip2);color:var(--ink)}
@@ -570,7 +572,15 @@ button.peak{margin:-8px -2px;padding:8px 2px;font-size:inherit;-webkit-tap-highl
 .sp-ans{font-size:13px;line-height:1.6;color:var(--mute);animation:fade-in .3s ease-out}
 .sp-ans.err{color:var(--err)}
 .sp-share>div{cursor:default}
-.sp-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:10px;list-style:none}
+.sp-list{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:10px;list-style:none}
+.spg{position:relative}
+.spg-grip{position:absolute;left:2px;top:50%;display:grid;width:14px;height:30px;place-items:center;translate:0 -50%;border-radius:6px;color:var(--mute2);cursor:grab;opacity:0;touch-action:none;transition:opacity .15s,background .15s,color .15s}
+.spg:hover .spg-grip,.spg-grip:focus-visible,.spg.lifted .spg-grip{opacity:1}
+.spg-grip:hover,.spg.lifted .spg-grip{background:var(--focus);color:var(--ink2)}
+@media (hover:none) and (pointer:coarse){.spg-grip{opacity:.6}}
+.spg.lifted{opacity:.45;border-style:dashed}
+.sp-mark{position:absolute;z-index:5;border-radius:2px;background:var(--ink);pointer-events:none;transition:left .12s ease-out,top .12s ease-out}
+.sp-dragging,.sp-dragging *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
 .spg{display:flex;min-width:0;flex-direction:column;gap:8px;border-radius:14px;border:1px solid var(--row-border);background:var(--row);padding:14px 16px;transition:opacity .15s,border-color .15s;animation:row-in .35s cubic-bezier(.2,.7,.2,1) backwards;--row-x:12px}
 .spg.hot{border-color:color-mix(in oklab,var(--accent) 50%,var(--row-border))}
 .spg.dim{opacity:.45}
