@@ -167,27 +167,6 @@
     toast({ tone: "ok", title: t.obImported });
   }
 
-  // The guide without nodes: a pasted link opens the editor filled in, to
-  // look over before saving.
-  let guideLink = $state("");
-  let guideBad = $state(false);
-  let guideInput = $state<HTMLInputElement>();
-  async function guideImport() {
-    if (!guideLink.trim()) {
-      guideInput?.focus();
-      return;
-    }
-    const x = parseSS(guideLink);
-    if (!x) {
-      guideBad = true;
-      return;
-    }
-    await open("");
-    v = { ...v, name: x.name, server: x.server, server_port: x.server_port, method: x.method, password: x.password };
-    guideLink = "";
-    toast({ tone: "ok", title: t.obImported });
-  }
-
   const active = $derived(findNode(nodes.active));
   const activeLat = $derived(active ? latency[active.id] : undefined);
 
@@ -280,22 +259,25 @@
 <section class="cxv obv" id="ob">
   <div class="cxv-hd">
     <div class="cxv-ttl"><h2>{t.obTitle}</h2></div>
-    {#if nodes.profiles.length}
-      <div class="obv-tools">
-        <button type="button" class="btn-sec ob-sm" id="ob-testall" onclick={testAll}>{@html ico("speed", 15)}{t.obTestAll}</button>
-        <button type="button" class="btn-pri ob-sm" id="ob-add" disabled={nodes.profiles.length >= MAX_NODES} onclick={() => open("")}>{@html ico("plus", 15, 1.7)}{t.obAdd}</button>
-      </div>
-    {/if}
+    <div class="obv-tools">
+      {#if nodes.profiles.length}<button type="button" class="btn-sec ob-sm" id="ob-testall" onclick={testAll}>{@html ico("speed", 15)}{t.obTestAll}</button>{/if}
+      <button type="button" class="btn-pri ob-sm" id="ob-add" disabled={nodes.profiles.length >= MAX_NODES} onclick={() => open("")}>{@html ico("plus", 15, 1.7)}{t.obAdd}</button>
+    </div>
   </div>
-  <div class="obv-body" class:solo={nodes.profiles.length > 0}>
+  <div class="obv-body solo">
     <div class="obl" id="ob-list" role="radiogroup" aria-label={t.obTitle} bind:this={list}>
       {@render item(null)}
       {#each nodes.profiles as p (p.id)}{@render item(p)}{/each}
-      {#if !nodes.profiles.length}<div class="obl-empty">{@html ico("nodeAdd", 18)}<p>{t.obListHint}</p></div>{/if}
+      {#if !nodes.profiles.length}
+        <button type="button" class="obp-new" onclick={() => open("")}>{@html ico("plus", 18, 1.7)}<span><b>{t.obAdd}</b><small>{t.obAddSub}</small></span></button>
+      {/if}
     </div>
     <!-- The editor is a modal dialog: Escape and a click outside close it,
-         asking first when there are unsaved changes. -->
+         asking first when there are unsaved changes. Escape is handled on
+         keydown: Chrome stops letting cancel be prevented after the first
+         time, which would drop unsaved changes on a second press. -->
     <dialog class="obd" aria-labelledby="ob-form-title" bind:this={dlg}
+      onkeydown={(e) => { if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); if (!selOpen) close(false); } }}
       oncancel={(e) => { e.preventDefault(); if (!selOpen) close(false); }}
       onpointerdown={(e) => (downOnBackdrop = e.target === dlg)}
       onclick={(e) => { if (downOnBackdrop && e.target === dlg) close(false); downOnBackdrop = false; }}>
@@ -327,27 +309,6 @@
         </div>
       </form>
     </dialog>
-    {#if !nodes.profiles.length}
-      <section class="ob-guide" id="ob-hint" aria-labelledby="ob-guide-h">
-        <div class="ob-guide-top">
-          <div><h3 id="ob-guide-h">{t.obEmptyTitle}</h3><p>{t.obEmptySub}</p></div>
-          <form class="ob-paste" class:bad={guideBad} onsubmit={(e) => { e.preventDefault(); guideImport(); }}>
-            <div class="ob-paste-box">
-              {@html ico("link", 17)}
-              <input placeholder={t.obPasteLink} aria-label={t.obPasteLink} aria-invalid={guideBad} autocomplete="off" spellcheck="false" data-1p-ignore
-                bind:value={guideLink} bind:this={guideInput} oninput={() => (guideBad = false)}
-                onpaste={() => setTimeout(() => { if (parseSS(guideLink)) guideImport(); })} />
-              <button type="submit" class="btn-pri">{t.obImport}</button>
-            </div>
-            <p class:err={guideBad}>{guideBad ? t.obImportBad : t.obPasteHint}</p>
-          </form>
-        </div>
-        <div class="ob-guide-ft">
-          <span>{t.obManualHint}</span>
-          <button type="button" class="btn-sec ob-sm" onclick={() => open("")}>{@html ico("edit", 15)}{t.obManual}</button>
-        </div>
-      </section>
-    {/if}
   </div>
   {#if splits}<SplitsPanel />{/if}
 </section>

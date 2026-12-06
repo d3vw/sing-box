@@ -24,7 +24,9 @@
 </script>
 
 <dialog class="ask" aria-labelledby="ask-t" bind:this={dlg}
+  onkeydown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(false); } }}
   oncancel={(e) => { e.preventDefault(); done(false); }}
+  onclose={() => { if (asking.q) done(false); }}
   onpointerdown={(e) => (downOutside = e.target === dlg)}
   onclick={(e) => { if (downOutside && e.target === dlg) done(false); downOutside = false; }}>
   {#if q}
