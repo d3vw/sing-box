@@ -11,6 +11,7 @@
   import { NetQuality } from "../lib/nq.svelte";
   import { post, reduced, tr } from "../lib/state.svelte";
   import { toast } from "../lib/toast.svelte";
+  import { ask } from "../lib/ask.svelte";
   import { ico, XIcon } from "../lib/icons";
   import NqPanel from "./NqPanel.svelte";
   import Seg from "./Seg.svelte";
@@ -237,8 +238,8 @@
     Object.assign(leaving, delays);
     pending.push(window.setTimeout(finish, last + (all ? 200 : 520)));
   }
-  function closeShown() {
-    if (!confirm(t.cxCloseAllConfirm)) return;
+  async function closeShown() {
+    if (!(await ask({ title: t.cxCloseAllConfirm, ok: t.cxCloseAll, danger: true }))) return;
     const some = filtered && picked.shown.length < picked.src.length;
     disconnect(picked.shown.map((c) => c.id), !some);
   }
@@ -311,7 +312,7 @@
 <section class="cxv" id="cx">
   {#if nq}<NqPanel {nq} />{/if}
   <div class="cxv-hd">
-    <div class="cxv-ttl"><h2>{t.cxTitle}</h2><p>{t.cxNote}</p></div>
+    <div class="cxv-ttl"><h2>{t.cxTitle}</h2></div>
     <p class="cxv-sums">
       {@render sum(t.cxClosedTotal, snap ? snap.closed_total : initial.closed, null, "", true)}
       {@render sum(t.cxUpShort, snap ? fmtBytes(snap.upload) : "–", "up", t.cxUp)}

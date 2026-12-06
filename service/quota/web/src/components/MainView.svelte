@@ -10,7 +10,6 @@
   import HeatmapMobile from "./HeatmapMobile.svelte";
   import NqBody from "./NqBody.svelte";
   import { ico } from "../lib/icons";
-  import Subscription from "./Subscription.svelte";
   import Updated from "./Updated.svelte";
   import Users from "./Users.svelte";
 
@@ -39,7 +38,7 @@
   });
 </script>
 
-<div class="card" class:no-side={!data.subscription}>
+<div class="card no-side">
   <section class="main">
     <Remain {data} {self} />
     <div class="ruler {self.tone}" style="--p:{self.p}%;--pu:{self.pu}%">
@@ -67,9 +66,4 @@
     {/if}
     <Updated mobile />
   </section>
-  {#if data.subscription}
-    <section class="side">
-      <Subscription sub={data.subscription} />
-    </section>
-  {/if}
 </div>

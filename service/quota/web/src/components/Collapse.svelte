@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Expand / collapse. `drop` is the network-quality curve: a bud pinches off
-  // the card's bottom edge and opens into the plot (and the reverse on close).
+  // Expand / collapse. `drop` is the network-quality curve: a drop squeezes out
+  // of the card's bottom edge on a sticky neck and spreads into the plot (and
+  // the reverse on close; scripts/gen-bud.py has the shapes).
   // The card sets --bud-fill / --bud-rim and turns transparent while
   // [data-budding] is present; the filter layer paints the card for that beat.
   import { onDestroy, type Snippet } from "svelte";
@@ -100,6 +101,7 @@
         <div aria-hidden="true" class="bud-membrane" style:filter="url(#{gooId})">
           <span class="bud-card"></span>
           <span class="bud-blob" class:out={open} class:in={!open} style:animation-delay={delay}></span>
+          <span class="bud-neck" class:out={open} class:in={!open} style:animation-delay={delay}></span>
         </div>
         <svg aria-hidden="true" width="0" height="0" class="collapse-goo">
           <filter id={gooId} color-interpolation-filters="sRGB">

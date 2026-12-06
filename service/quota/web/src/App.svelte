@@ -9,6 +9,7 @@
   import ConnectionsView from "./components/ConnectionsView.svelte";
   import Tabs from "./components/Tabs.svelte";
   import Toasts from "./components/Toasts.svelte";
+  import AskDialog from "./components/AskDialog.svelte";
   import Users from "./components/Users.svelte";
 
   const t = $derived(tr());
@@ -122,7 +123,7 @@
 
 <div class="shell"><div class="pg">
   {#if data && (data.outbound || data.conns)}
-    <Header self={data.self}>
+    <Header self={data.self} sub={data.subscription}>
       {#snippet tabs()}
         <Tabs value={ui.view} onpick={(v) => show(v, true)} items={[
           { v: "main" as View, icon: "traffic" as const, label: t.vtMain },
@@ -132,7 +133,7 @@
       {/snippet}
     </Header>
   {:else}
-    <Header self={data?.self ?? null} />
+    <Header self={data?.self ?? null} sub={data?.subscription ?? null} />
   {/if}
   {#if data}
     <div class="view" id="view-main" role="tabpanel" aria-labelledby="tab-main">
@@ -149,3 +150,4 @@
   {/if}
 </div></div>
 <Toasts />
+<AskDialog />

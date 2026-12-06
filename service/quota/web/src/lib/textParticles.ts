@@ -30,6 +30,8 @@ const JITTER = 90;
 const FADE_AT = IN_LIFE * 0.5;
 const FADE_LEN = IN_LIFE - FADE_AT + JITTER;
 const TOTAL = IN_START + IN_SWEEP + JITTER + IN_LIFE;
+/** 新字的颗粒在清晰的字显到这么多时就已经缩没，不会压在清晰的字上让它看着发粗 */
+const GONE = 0.6;
 
 const STRETCH: [number, string, number][] = [
   [56, "ultra-condensed", 50],
@@ -457,13 +459,13 @@ export function particleSwap(apply: () => void, revert: () => void, origin?: { x
       if (t > IN_START) {
         const paths = b.tints.map(() => new Path2D());
         for (let i = 0; i < b.x.length; i++) {
-          const shown = (fadeOuter - pb.dist[i]!) / fadeBand;
+          const shown = (fadeOuter - pb.dist[i]!) / fadeBand / GONE;
           if (shown >= 1) continue;
           const p = (t - pb.delay[i]!) / IN_LIFE;
           if (p <= 0) continue;
           const q = p >= 1 ? 1 : p;
           const e = 1 - easeOut(q);
-          const size = b.step * Math.min(1, q * 1.5) * (shown <= 0 ? 1 : 1 - shown * shown) * 1.05;
+          const size = b.step * Math.min(1, q * 1.5) * (shown <= 0 ? 1 : (1 - shown) ** 2) * 1.05;
           paths[b.tint[i]!]!.rect(b.x[i]! + pb.dx[i]! * e - size / 2, b.y[i]! + pb.dy[i]! * e - size / 2, size, size);
         }
         paths.forEach((path, k) => {
