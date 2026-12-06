@@ -287,11 +287,10 @@
       </div>
     {/if}
   </div>
-  <div class="obv-body" class:solo={nodes.profiles.length > 0}>
+  <div class="obv-body solo">
     <div class="obl" id="ob-list" role="radiogroup" aria-label={t.obTitle} bind:this={list}>
       {@render item(null)}
       {#each nodes.profiles as p (p.id)}{@render item(p)}{/each}
-      {#if !nodes.profiles.length}<div class="obl-empty">{@html ico("nodeAdd", 18)}<p>{t.obListHint}</p></div>{/if}
     </div>
     <!-- The editor is a modal dialog: Escape and a click outside close it,
          asking first when there are unsaved changes. Escape is handled on

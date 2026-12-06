@@ -494,13 +494,12 @@ button.peak{margin:-8px -2px;padding:8px 2px;font-size:inherit;-webkit-tap-highl
 .obv-body.solo .obp-lat{grid-area:l;align-self:center;min-width:0;text-align:left}
 .obv-body.solo .obp-act{grid-area:a;justify-content:flex-end}
 .obv-body.solo .obp:not(:has(.obp-act)){padding-bottom:14px}
-.obl-empty{display:flex;min-height:164px;flex-direction:column;align-items:center;justify-content:center;gap:10px;margin:0 12px 12px;border-radius:12px;border:1px dashed var(--btn-border);padding:24px 16px;text-align:center;font-size:13px;line-height:1.55;color:var(--mute)}
-.obl-empty .ico{color:var(--ink2)}
-.obe,.ob-guide{position:sticky;top:16px;display:flex;min-width:0;flex-direction:column;gap:14px;border-radius:14px;border:1px solid var(--row-border);background:var(--zone2);padding:16px}
+.obe{position:sticky;top:16px;display:flex;min-width:0;flex-direction:column;gap:14px;border-radius:14px;border:1px solid var(--row-border);background:var(--zone2);padding:16px}
 /* 线路示意：你的设备 ┄ 服务器 ┄ 当前出站 ┄ 互联网，虚线一直往右流 */
 /* 没有节点时的引导 */
-.ob-guide{gap:0;overflow:hidden;border-radius:16px;padding:0}
-.ob-guide-top{display:flex;flex-direction:column;gap:20px;padding:24px 20px}
+.ob-guide{display:flex;min-width:0;flex-direction:column;overflow:hidden;border-radius:14px;border:1px dashed var(--btn-border);background:var(--row)}
+.ob-guide-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:start;gap:20px 40px;padding:22px 20px}
+@media (max-width:1000px){.ob-guide-top{grid-template-columns:minmax(0,1fr)}}
 .ob-guide h3{font-size:17px;font-weight:600}
 .ob-guide-top>div>p{margin-top:6px;font-size:13px;line-height:1.6;color:var(--mute)}
 .ob-paste{display:flex;flex-direction:column;gap:8px}
@@ -513,7 +512,7 @@ button.peak{margin:-8px -2px;padding:8px 2px;font-size:inherit;-webkit-tap-highl
 .ob-paste-box .btn-pri{height:36px;padding:0 16px;border-radius:9px;font-size:13px}
 .ob-paste>p{font-size:12px;line-height:1.5;color:var(--mute)}
 .ob-paste>p.err{color:var(--err)}
-.ob-guide-ft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;border-top:1px solid var(--row-border);padding:14px 20px;font-size:13px;color:var(--mute)}
+.ob-guide-ft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;border-top:1px dashed var(--btn-border);padding:14px 20px;font-size:13px;color:var(--mute)}
 /* 当前出站摘要 */
 .obd{width:min(460px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 32px);margin:auto;overflow:visible;border:0;background:transparent;padding:0;color:inherit}
 .obd::backdrop{background:rgb(0 0 0 / .4)}
@@ -545,7 +544,7 @@ button.peak{margin:-8px -2px;padding:8px 2px;font-size:inherit;-webkit-tap-highl
 .obe-ft{display:flex;flex-direction:column;gap:10px}
 .obe-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .obe-btns button{height:42px}
-@media (max-width:1000px){.obv-body{grid-template-columns:minmax(0,1fr)}.obe,.ob-guide{position:static}}
+@media (max-width:1000px){.obv-body{grid-template-columns:minmax(0,1fr)}.obe{position:static}}
 @media (max-width:767px){
   .obp{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"d m m" "d l a";row-gap:2px;padding:12px 6px 6px 14px}
   .obp-dot{grid-area:d;align-self:start;margin-top:2px}.obp-main{grid-area:m}.obp-lat{grid-area:l;align-self:center;text-align:left}
