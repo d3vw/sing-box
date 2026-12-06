@@ -167,27 +167,6 @@
     toast({ tone: "ok", title: t.obImported });
   }
 
-  // The guide without nodes: a pasted link opens the editor filled in, to
-  // look over before saving.
-  let guideLink = $state("");
-  let guideBad = $state(false);
-  let guideInput = $state<HTMLInputElement>();
-  async function guideImport() {
-    if (!guideLink.trim()) {
-      guideInput?.focus();
-      return;
-    }
-    const x = parseSS(guideLink);
-    if (!x) {
-      guideBad = true;
-      return;
-    }
-    await open("");
-    v = { ...v, name: x.name, server: x.server, server_port: x.server_port, method: x.method, password: x.password };
-    guideLink = "";
-    toast({ tone: "ok", title: t.obImported });
-  }
-
   const active = $derived(findNode(nodes.active));
   const activeLat = $derived(active ? latency[active.id] : undefined);
 
@@ -280,12 +259,10 @@
 <section class="cxv obv" id="ob">
   <div class="cxv-hd">
     <div class="cxv-ttl"><h2>{t.obTitle}</h2></div>
-    {#if nodes.profiles.length}
-      <div class="obv-tools">
-        <button type="button" class="btn-sec ob-sm" id="ob-testall" onclick={testAll}>{@html ico("speed", 15)}{t.obTestAll}</button>
-        <button type="button" class="btn-pri ob-sm" id="ob-add" disabled={nodes.profiles.length >= MAX_NODES} onclick={() => open("")}>{@html ico("plus", 15, 1.7)}{t.obAdd}</button>
-      </div>
-    {/if}
+    <div class="obv-tools">
+      {#if nodes.profiles.length}<button type="button" class="btn-sec ob-sm" id="ob-testall" onclick={testAll}>{@html ico("speed", 15)}{t.obTestAll}</button>{/if}
+      <button type="button" class="btn-pri ob-sm" id="ob-add" disabled={nodes.profiles.length >= MAX_NODES} onclick={() => open("")}>{@html ico("plus", 15, 1.7)}{t.obAdd}</button>
+    </div>
   </div>
   <div class="obv-body solo">
     <div class="obl" id="ob-list" role="radiogroup" aria-label={t.obTitle} bind:this={list}>
@@ -329,27 +306,6 @@
         </div>
       </form>
     </dialog>
-    {#if !nodes.profiles.length}
-      <section class="ob-guide" id="ob-hint" aria-labelledby="ob-guide-h">
-        <div class="ob-guide-top">
-          <div><h3 id="ob-guide-h">{t.obEmptyTitle}</h3><p>{t.obEmptySub}</p></div>
-          <form class="ob-paste" class:bad={guideBad} onsubmit={(e) => { e.preventDefault(); guideImport(); }}>
-            <div class="ob-paste-box">
-              {@html ico("link", 17)}
-              <input placeholder={t.obPasteLink} aria-label={t.obPasteLink} aria-invalid={guideBad} autocomplete="off" spellcheck="false" data-1p-ignore
-                bind:value={guideLink} bind:this={guideInput} oninput={() => (guideBad = false)}
-                onpaste={() => setTimeout(() => { if (parseSS(guideLink)) guideImport(); })} />
-              <button type="submit" class="btn-pri">{t.obImport}</button>
-            </div>
-            <p class:err={guideBad}>{guideBad ? t.obImportBad : t.obPasteHint}</p>
-          </form>
-        </div>
-        <div class="ob-guide-ft">
-          <span>{t.obManualHint}</span>
-          <button type="button" class="btn-sec ob-sm" onclick={() => open("")}>{@html ico("edit", 15)}{t.obManual}</button>
-        </div>
-      </section>
-    {/if}
   </div>
   {#if splits}<SplitsPanel />{/if}
 </section>

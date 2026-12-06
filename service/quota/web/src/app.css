@@ -496,23 +496,6 @@ button.peak{margin:-8px -2px;padding:8px 2px;font-size:inherit;-webkit-tap-highl
 .obv-body.solo .obp:not(:has(.obp-act)){padding-bottom:14px}
 .obe{position:sticky;top:16px;display:flex;min-width:0;flex-direction:column;gap:14px;border-radius:14px;border:1px solid var(--row-border);background:var(--zone2);padding:16px}
 /* 线路示意：你的设备 ┄ 服务器 ┄ 当前出站 ┄ 互联网，虚线一直往右流 */
-/* 没有节点时的引导 */
-.ob-guide{display:flex;min-width:0;flex-direction:column;overflow:hidden;border-radius:14px;border:1px dashed var(--btn-border);background:var(--row)}
-.ob-guide-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:start;gap:20px 40px;padding:22px 20px}
-@media (max-width:1000px){.ob-guide-top{grid-template-columns:minmax(0,1fr)}}
-.ob-guide h3{font-size:17px;font-weight:600}
-.ob-guide-top>div>p{margin-top:6px;font-size:13px;line-height:1.6;color:var(--mute)}
-.ob-paste{display:flex;flex-direction:column;gap:8px}
-.ob-paste-box{display:flex;height:48px;align-items:center;gap:8px;border-radius:12px;border:1px solid var(--row-border);background:var(--row);padding:0 6px 0 14px;transition:border-color .15s,box-shadow .15s}
-.ob-paste-box:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in oklab,var(--accent) 18%,transparent)}
-.ob-paste.bad .ob-paste-box{border-color:var(--err-dot)}
-.ob-paste-box .ico{color:var(--mute2)}
-.ob-paste-box input{min-width:0;flex:1;height:100%;border:0;background:transparent!important;font:inherit;font-size:14px;color:var(--ink)}
-.ob-paste-box input::placeholder{color:var(--mute2)}
-.ob-paste-box .btn-pri{height:36px;padding:0 16px;border-radius:9px;font-size:13px}
-.ob-paste>p{font-size:12px;line-height:1.5;color:var(--mute)}
-.ob-paste>p.err{color:var(--err)}
-.ob-guide-ft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;border-top:1px dashed var(--btn-border);padding:14px 20px;font-size:13px;color:var(--mute)}
 /* 当前出站摘要 */
 .obd{width:min(460px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 32px);margin:auto;overflow:visible;border:0;background:transparent;padding:0;color:inherit}
 .obd::backdrop{background:rgb(0 0 0 / .4)}
@@ -556,12 +539,7 @@ button.peak{margin:-8px -2px;padding:8px 2px;font-size:inherit;-webkit-tap-highl
   .obd .obe{border-width:1px 0 0;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
   @keyframes dlg-in{from{transform:translateY(100%)}}
   @keyframes dlg-out{to{transform:translateY(100%)}}
-  .ob-guide-top{padding:20px 16px}
-  .ob-guide-ft{padding:14px 16px}
-  .ob-guide-ft .ob-sm{width:100%;height:44px;border-radius:10px;font-size:14px}
   .obv .ob-sm{height:40px;border-radius:10px;font-size:14px}
-  .ob-paste-box .btn-pri{height:40px;border-radius:9px;font-size:14px}
-  .ob-paste-box{height:54px}
 }
 /* 我的分流：今天各分流组的流量占比、出口和最近的域名 */
 .sp{display:flex;min-width:0;flex-direction:column;gap:14px;padding-top:16px}
