@@ -3,13 +3,14 @@
   import type { PageUser, ServerCycle } from "../lib/types";
   import { post, refresh, tr } from "../lib/state.svelte";
   import { toast } from "../lib/toast.svelte";
+  import { ask } from "../lib/ask.svelte";
   import UserWeek from "./UserWeek.svelte";
   let { users, server }: { users: PageUser[]; server: ServerCycle | null } = $props();
   const t = $derived(tr());
 
   async function reset(e: SubmitEvent, u: PageUser) {
     e.preventDefault();
-    if (!confirm(t.resetConfirm)) return;
+    if (!(await ask({ title: t.resetConfirm, ok: t.reset, danger: true }))) return;
     try {
       const r = await post("/quota/reset", new URLSearchParams({ tag: u.tag, name: u.name }));
       if (!r.ok) {

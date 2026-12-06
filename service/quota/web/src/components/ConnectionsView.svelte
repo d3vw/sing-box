@@ -11,6 +11,7 @@
   import { NetQuality } from "../lib/nq.svelte";
   import { post, reduced, tr } from "../lib/state.svelte";
   import { toast } from "../lib/toast.svelte";
+  import { ask } from "../lib/ask.svelte";
   import { ico, XIcon } from "../lib/icons";
   import NqPanel from "./NqPanel.svelte";
   import Seg from "./Seg.svelte";
@@ -237,8 +238,8 @@
     Object.assign(leaving, delays);
     pending.push(window.setTimeout(finish, last + (all ? 200 : 520)));
   }
-  function closeShown() {
-    if (!confirm(t.cxCloseAllConfirm)) return;
+  async function closeShown() {
+    if (!(await ask({ title: t.cxCloseAllConfirm, ok: t.cxCloseAll, danger: true }))) return;
     const some = filtered && picked.shown.length < picked.src.length;
     disconnect(picked.shown.map((c) => c.id), !some);
   }

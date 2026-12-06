@@ -9,6 +9,7 @@
   import ConnectionsView from "./components/ConnectionsView.svelte";
   import Tabs from "./components/Tabs.svelte";
   import Toasts from "./components/Toasts.svelte";
+  import AskDialog from "./components/AskDialog.svelte";
   import Users from "./components/Users.svelte";
 
   const t = $derived(tr());
@@ -149,3 +150,4 @@
   {/if}
 </div></div>
 <Toasts />
+<AskDialog />

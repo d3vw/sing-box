@@ -3,8 +3,9 @@
   import type { Profile } from "../lib/types";
   import { findNode, latency, nodeAPI, nodes, parseSS, setNodes } from "../lib/outbound.svelte";
   import { shiny } from "../lib/shiny";
-  import { clamp, reduced, tr } from "../lib/state.svelte";
+  import { clamp, tr } from "../lib/state.svelte";
   import { toast } from "../lib/toast.svelte";
+  import { ask } from "../lib/ask.svelte";
   import { ico, XIcon } from "../lib/icons";
   import { loadSplits } from "../lib/splits.svelte";
   import CipherSelect from "./CipherSelect.svelte";
@@ -53,7 +54,7 @@
     }
   }
   async function remove(p: Profile) {
-    if (!confirm(t.obDeleteConfirm(p.name))) return;
+    if (!(await ask({ title: t.obDeleteConfirm(p.name), ok: t.obDelete, danger: true }))) return;
     try {
       const r = await nodeAPI("delete", { id: p.id });
       if (!r.ok) {
@@ -107,7 +108,8 @@
   let importText = $state("");
   let selOpen = $state(false);
   let select = $state<CipherSelect>();
-  let form = $state<HTMLFormElement>();
+  let dlg = $state<HTMLDialogElement>();
+  let downOnBackdrop = false;
   let nameInput = $state<HTMLInputElement>();
   let importInput = $state<HTMLInputElement>();
 
@@ -128,7 +130,7 @@
   }
 
   async function open(id: string) {
-    if (editing !== null && dirty && editing !== id && !confirm(t.obDiscard)) return;
+    if (editing !== null && dirty && editing !== id && !(await askDiscard())) return;
     const p = id ? findNode(id) : null;
     editing = p ? id : "";
     saved = p
@@ -138,14 +140,16 @@
     st = { test: "idle", ms: 0, why: "", whyKey: "" };
     showPw = false;
     importText = "";
+    if (!dlg?.open) dlg?.showModal();
     await tick();
-    if (matchMedia("(max-width:1000px)").matches) form?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
     (p ? nameInput : importInput)?.focus({ preventScroll: true });
   }
-  function close(force: boolean) {
-    if (!force && dirty && !confirm(t.obDiscard)) return;
+  const askDiscard = () => ask({ title: t.obDiscard, ok: t.obDiscardOk, danger: true });
+  async function close(force: boolean) {
+    if (!force && dirty && !(await askDiscard())) return;
     editing = null;
     select?.close();
+    dlg?.close();
   }
 
   function runImport() {
@@ -280,62 +284,66 @@
       </div>
     {/if}
   </div>
-  <div class="obv-body" class:solo={editing === null && nodes.profiles.length > 0}>
+  <div class="obv-body" class:solo={nodes.profiles.length > 0}>
     <div class="obl" id="ob-list" role="radiogroup" aria-label={t.obTitle} bind:this={list}>
       {@render item(null)}
       {#each nodes.profiles as p (p.id)}{@render item(p)}{/each}
       {#if !nodes.profiles.length}<div class="obl-empty">{@html ico("nodeAdd", 18)}<p>{t.obListHint}</p></div>{/if}
     </div>
-    <form class="obe" id="ob-form" novalidate autocomplete="off" hidden={editing === null} bind:this={form} onsubmit={submit}
-      onkeydown={(e) => { if (e.key === "Escape" && !selOpen) { e.preventDefault(); close(false); } }}>
-      <div class="obe-hd"><h3 id="ob-form-title">{editing ? t.obEditTitle : t.obNewTitle}</h3><button type="button" class="toast-x" id="ob-close" aria-label={t.obCancel} onclick={() => close(false)}>{@html XIcon}</button></div>
-      <div class="obe-imp">
-        <input id="ob-import" placeholder={t.obImportPh} autocomplete="off" spellcheck="false" data-1p-ignore bind:value={importText} bind:this={importInput}
-          onkeydown={(e) => { if (e.key === "Enter") { e.preventDefault(); runImport(); } }}
-          onpaste={() => setTimeout(() => { if (parseSS(importText)) runImport(); })} />
-        <button type="button" class="chip" id="ob-import-btn" onclick={runImport}>{t.obImport}</button>
-      </div>
-      <div class="group">
-        <label class="row"><span>{t.obName}</span><input name="name" maxlength="40" placeholder={t.obNamePh} autocomplete="off" spellcheck="false" data-1p-ignore bind:value={v.name} bind:this={nameInput} /></label>
-        <label class="row"><span>{t.server}</span><input name="server" placeholder={t.hostPlaceholder} autocomplete="off" spellcheck="false" data-1p-ignore aria-invalid={invalidField("host")} bind:value={v.server} oninput={() => (st.test = "idle")} /></label>
-        <label class="row"><span>{t.port}</span><input name="server_port" placeholder={t.portPlaceholder} inputmode="numeric" autocomplete="off" data-1p-ignore aria-invalid={invalidField("port")} bind:value={v.server_port} oninput={() => (st.test = "idle")} /></label>
-        <div class="row"><span>{t.cipher}</span><CipherSelect {methods} bind:value={v.method} bind:open={selOpen} bind:this={select} onchange={() => {}} /></div>
-        <label class="row"><span>{t.password}</span><span class="pw"><input id="pw" type={showPw ? "text" : "password"} name="password" placeholder={t.passwordPlaceholder} autocomplete="off" data-1p-ignore aria-invalid={invalidField("password")} bind:value={v.password} /><button type="button" class="chip" id="pw-toggle" hidden={!v.password} onclick={(e) => { e.preventDefault(); showPw = !showPw; }}>{showPw ? t.hide : t.show}</button></span></label>
-      </div>
-      <div class="group">
-        <label class="row sw"><span class="sw-t"><span>{t.mux}</span><span class="hint">{t.muxHint}</span></span><input type="checkbox" name="mux" value="true" role="switch" bind:checked={v.mux} /><i class="switch"></i></label>
-        <label class="row sw"><span class="sw-t"><span>{t.padding}</span><span class="hint">{t.paddingHint}</span></span><input type="checkbox" name="padding" value="true" role="switch" bind:checked={v.padding} /><i class="switch"></i></label>
-      </div>
-      <div class="obe-ft">
-        <span class="st {st.test}" id="ob-st" role="status"><i></i><span id="ob-st-text">{#if st.test === "testing"}<span class="shiny" use:shiny>{t.lampTesting}</span>{:else}{status}{/if}{#if st.test === "fail" && st.why}<span class="why"> · {st.why}</span>{/if}</span></span>
-        <div class="obe-btns">
-          <button type="button" class="btn-sec" id="ob-test" disabled={testing || !(v.server.trim() && v.server_port.trim())} onclick={runTest}>{#if testing}<span class="spin" aria-hidden="true"></span>{/if}{testing ? t.testing : t.test}</button>
-          <button type="submit" class="btn-pri" id="ob-save" disabled={saving || (editing !== "" && !dirty)}>{#if saving}<span class="spin" aria-hidden="true"></span>{/if}{saving ? t.saving : t.save}</button>
+    <!-- The editor is a modal dialog: Escape and a click outside close it,
+         asking first when there are unsaved changes. -->
+    <dialog class="obd" aria-labelledby="ob-form-title" bind:this={dlg}
+      oncancel={(e) => { e.preventDefault(); if (!selOpen) close(false); }}
+      onpointerdown={(e) => (downOnBackdrop = e.target === dlg)}
+      onclick={(e) => { if (downOnBackdrop && e.target === dlg) close(false); downOnBackdrop = false; }}>
+      <form class="obe" id="ob-form" novalidate autocomplete="off" onsubmit={submit}>
+        <div class="obe-hd"><h3 id="ob-form-title">{editing ? t.obEditTitle : t.obNewTitle}</h3><button type="button" class="toast-x" id="ob-close" aria-label={t.obCancel} onclick={() => close(false)}>{@html XIcon}</button></div>
+        <div class="obe-imp">
+          <input id="ob-import" placeholder={t.obImportPh} autocomplete="off" spellcheck="false" data-1p-ignore bind:value={importText} bind:this={importInput}
+            onkeydown={(e) => { if (e.key === "Enter") { e.preventDefault(); runImport(); } }}
+            onpaste={() => setTimeout(() => { if (parseSS(importText)) runImport(); })} />
+          <button type="button" class="chip" id="ob-import-btn" onclick={runImport}>{t.obImport}</button>
         </div>
-      </div>
-    </form>
-    {#if editing === null}
-      {#if !nodes.profiles.length}
-        <section class="ob-guide" id="ob-hint" aria-labelledby="ob-guide-h">
-          <div class="ob-guide-top">
-            <div><h3 id="ob-guide-h">{t.obEmptyTitle}</h3><p>{t.obEmptySub}</p></div>
-            <form class="ob-paste" class:bad={guideBad} onsubmit={(e) => { e.preventDefault(); guideImport(); }}>
-              <div class="ob-paste-box">
-                {@html ico("link", 17)}
-                <input placeholder={t.obPasteLink} aria-label={t.obPasteLink} aria-invalid={guideBad} autocomplete="off" spellcheck="false" data-1p-ignore
-                  bind:value={guideLink} bind:this={guideInput} oninput={() => (guideBad = false)}
-                  onpaste={() => setTimeout(() => { if (parseSS(guideLink)) guideImport(); })} />
-                <button type="submit" class="btn-pri">{t.obImport}</button>
-              </div>
-              <p class:err={guideBad}>{guideBad ? t.obImportBad : t.obPasteHint}</p>
-            </form>
+        <div class="group">
+          <label class="row"><span>{t.obName}</span><input name="name" maxlength="40" placeholder={t.obNamePh} autocomplete="off" spellcheck="false" data-1p-ignore bind:value={v.name} bind:this={nameInput} /></label>
+          <label class="row"><span>{t.server}</span><input name="server" placeholder={t.hostPlaceholder} autocomplete="off" spellcheck="false" data-1p-ignore aria-invalid={invalidField("host")} bind:value={v.server} oninput={() => (st.test = "idle")} /></label>
+          <label class="row"><span>{t.port}</span><input name="server_port" placeholder={t.portPlaceholder} inputmode="numeric" autocomplete="off" data-1p-ignore aria-invalid={invalidField("port")} bind:value={v.server_port} oninput={() => (st.test = "idle")} /></label>
+          <div class="row"><span>{t.cipher}</span><CipherSelect {methods} bind:value={v.method} bind:open={selOpen} bind:this={select} onchange={() => {}} /></div>
+          <label class="row"><span>{t.password}</span><span class="pw"><input id="pw" type={showPw ? "text" : "password"} name="password" placeholder={t.passwordPlaceholder} autocomplete="off" data-1p-ignore aria-invalid={invalidField("password")} bind:value={v.password} /><button type="button" class="chip" id="pw-toggle" hidden={!v.password} onclick={(e) => { e.preventDefault(); showPw = !showPw; }}>{showPw ? t.hide : t.show}</button></span></label>
+        </div>
+        <div class="group">
+          <label class="row sw"><span class="sw-t"><span>{t.mux}</span><span class="hint">{t.muxHint}</span></span><input type="checkbox" name="mux" value="true" role="switch" bind:checked={v.mux} /><i class="switch"></i></label>
+          <label class="row sw"><span class="sw-t"><span>{t.padding}</span><span class="hint">{t.paddingHint}</span></span><input type="checkbox" name="padding" value="true" role="switch" bind:checked={v.padding} /><i class="switch"></i></label>
+        </div>
+        <div class="obe-ft">
+          <span class="st {st.test}" id="ob-st" role="status"><i></i><span id="ob-st-text">{#if st.test === "testing"}<span class="shiny" use:shiny>{t.lampTesting}</span>{:else}{status}{/if}{#if st.test === "fail" && st.why}<span class="why"> · {st.why}</span>{/if}</span></span>
+          <div class="obe-btns">
+            <button type="button" class="btn-sec" id="ob-test" disabled={testing || !(v.server.trim() && v.server_port.trim())} onclick={runTest}>{#if testing}<span class="spin" aria-hidden="true"></span>{/if}{testing ? t.testing : t.test}</button>
+            <button type="submit" class="btn-pri" id="ob-save" disabled={saving || (editing !== "" && !dirty)}>{#if saving}<span class="spin" aria-hidden="true"></span>{/if}{saving ? t.saving : t.save}</button>
           </div>
-          <div class="ob-guide-ft">
-            <span>{t.obManualHint}</span>
-            <button type="button" class="btn-sec ob-sm" onclick={() => open("")}>{@html ico("edit", 15)}{t.obManual}</button>
-          </div>
-        </section>
-      {/if}
+        </div>
+      </form>
+    </dialog>
+    {#if !nodes.profiles.length}
+      <section class="ob-guide" id="ob-hint" aria-labelledby="ob-guide-h">
+        <div class="ob-guide-top">
+          <div><h3 id="ob-guide-h">{t.obEmptyTitle}</h3><p>{t.obEmptySub}</p></div>
+          <form class="ob-paste" class:bad={guideBad} onsubmit={(e) => { e.preventDefault(); guideImport(); }}>
+            <div class="ob-paste-box">
+              {@html ico("link", 17)}
+              <input placeholder={t.obPasteLink} aria-label={t.obPasteLink} aria-invalid={guideBad} autocomplete="off" spellcheck="false" data-1p-ignore
+                bind:value={guideLink} bind:this={guideInput} oninput={() => (guideBad = false)}
+                onpaste={() => setTimeout(() => { if (parseSS(guideLink)) guideImport(); })} />
+              <button type="submit" class="btn-pri">{t.obImport}</button>
+            </div>
+            <p class:err={guideBad}>{guideBad ? t.obImportBad : t.obPasteHint}</p>
+          </form>
+        </div>
+        <div class="ob-guide-ft">
+          <span>{t.obManualHint}</span>
+          <button type="button" class="btn-sec ob-sm" onclick={() => open("")}>{@html ico("edit", 15)}{t.obManual}</button>
+        </div>
+      </section>
     {/if}
   </div>
   {#if splits}<SplitsPanel />{/if}

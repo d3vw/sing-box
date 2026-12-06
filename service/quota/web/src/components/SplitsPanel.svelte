@@ -81,8 +81,31 @@
       asking = false;
     }
   }
-  // The one group whose hosts list is open.
+  // The one group whose hosts list is open. A mouse opens it on hover and
+  // it closes when the mouse leaves, unless a click pinned it open.
   let hostsOpen = $state<string | null>(null);
+  let hostsPinned = false;
+  let hostsTimer: ReturnType<typeof setTimeout> | undefined;
+  function hostsEnter(e: PointerEvent, id: string) {
+    if (e.pointerType !== "mouse") return;
+    clearTimeout(hostsTimer);
+    if (hostsOpen !== id) {
+      hostsOpen = id;
+      hostsPinned = false;
+    }
+  }
+  function hostsLeave(e: PointerEvent, id: string) {
+    if (e.pointerType !== "mouse" || hostsPinned || hostsOpen !== id) return;
+    hostsTimer = setTimeout(() => (hostsOpen = null), 150);
+  }
+  function hostsClick(id: string) {
+    clearTimeout(hostsTimer);
+    if (hostsOpen === id && hostsPinned) hostsOpen = null;
+    else {
+      hostsOpen = id;
+      hostsPinned = true;
+    }
+  }
   const hostsBox: Record<string, HTMLElement> = {};
   $effect(() => dismissable(() => (hostsOpen ? hostsBox[hostsOpen] : undefined), () => hostsOpen !== null, () => (hostsOpen = null)));
   const answerGroup = $derived(answer ? groups.find((g) => g.id === answer!.group) : undefined);
@@ -141,7 +164,7 @@
         <li class="spg" class:idle={!g.conns && !g.active} class:hot={hot === g.id} class:dim={hot !== null && hot !== g.id}
           style:animation-delay="{i * 40}ms" onpointerenter={() => (hot = g.id)} onpointerleave={() => (hot = answer ? answer.group : null)}>
           <div class="spg-hd">
-            <span class="spg-ico" style="--c:{color(i, g)}">{@html ico(groupIcon(g), 16)}{#if g.active}<span class="spg-live" role="img" title={t.spActive(g.active)} aria-label={t.spActive(g.active)}>{g.active}</span>{/if}</span>
+            <span class="spg-ico" style="--c:{color(i, g)}">{@html ico(groupIcon(g), 16)}{#if g.active}<span class="spg-live" role="img" data-tip={t.spActive(g.active)} aria-label={t.spActive(g.active)}>{g.active}</span>{/if}</span>
             <b>{name(g)}</b>
             <span class="spg-v"><span>{fmtBytes(bytes(g))}</span>{#if sum}{" · " + pct(bytes(g)) + "%"}{/if}</span>
           </div>
@@ -158,9 +181,9 @@
           {#if g.hosts.length}
             <div class="spg-route">
               <span class="spg-l">{t.spHostsL}</span>
-              <div class="sp-hosts" bind:this={hostsBox[g.id]}>
+              <div class="sp-hosts" role="group" bind:this={hostsBox[g.id]} onpointerenter={(e) => hostsEnter(e, g.id)} onpointerleave={(e) => hostsLeave(e, g.id)}>
                 <button type="button" class="sp-hosts-btn" aria-expanded={hostsOpen === g.id} aria-controls="sp-hosts-{i}" aria-label={name(g) + " · " + t.spHostsL + " " + t.spHosts(g.hosts.length)}
-                  onclick={() => (hostsOpen = hostsOpen === g.id ? null : g.id)}><span>{t.spHosts(g.hosts.length)}</span><svg aria-hidden="true" width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M3 4.5 6 7.5l3-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+                  onclick={() => hostsClick(g.id)}><span>{t.spHosts(g.hosts.length)}</span><svg aria-hidden="true" width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M3 4.5 6 7.5l3-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
                 {#if hostsOpen === g.id}<ul class="sp-hosts-pop" id="sp-hosts-{i}">{#each g.hosts as h (h)}<li>{h}</li>{/each}</ul>{/if}
               </div>
             </div>
