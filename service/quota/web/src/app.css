@@ -491,8 +491,10 @@ button.peak{margin:-8px -2px;padding:8px 2px;font-size:inherit;-webkit-tap-highl
 .obv-body.solo .obp.on{border-color:color-mix(in oklab,var(--accent) 45%,transparent);background:color-mix(in oklab,var(--accent) 5%,var(--row))}
 .obv-body.solo .obp-dot{grid-area:d;align-self:start;margin-top:1px}
 .obv-body.solo .obp-main{grid-area:m;padding-right:8px}
-.obv-body.solo .obp-lat{grid-area:l;align-self:center;min-width:0;text-align:left}
-.obv-body.solo .obp-act{grid-area:a;justify-content:flex-end}
+.obv-body.solo .obp-lat{grid-area:l;align-self:end;min-width:0;text-align:left}
+.obv-body.solo .obp-act{grid-area:a;align-self:end;justify-content:flex-end}
+/* Cards in a row share its height; the second row takes what is left, so the actions sit bottom right. */
+.obv-body.solo .obp{grid-template-rows:auto 1fr;align-content:stretch}
 .obv-body.solo .obp:not(:has(.obp-act)){padding-bottom:14px}
 .obe{position:sticky;top:16px;display:flex;min-width:0;flex-direction:column;gap:14px;border-radius:14px;border:1px solid var(--row-border);background:var(--zone2);padding:16px}
 /* 线路示意：你的设备 ┄ 服务器 ┄ 当前出站 ┄ 互联网，虚线一直往右流 */
