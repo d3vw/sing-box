@@ -595,6 +595,8 @@ button.peak{margin:-8px -2px;padding:8px 2px;font-size:inherit;-webkit-tap-highl
 .spg{display:flex;min-width:0;flex-direction:column;gap:8px;border-radius:14px;border:1px solid var(--row-border);background:var(--row);padding:14px 16px;transition:opacity .15s,border-color .15s;animation:row-in .35s cubic-bezier(.2,.7,.2,1) backwards;--row-x:12px}
 .spg.hot{border-color:color-mix(in oklab,var(--accent) 50%,var(--row-border))}
 .spg.dim{opacity:.45}
+.spg.sk{min-height:153px;background:var(--zone2);animation:pulse 1.4s ease-in-out infinite}
+.sp-wait .sp-hd{min-height:38px}
 .spg.idle .spg-hd b,.spg.idle .spg-v>span{color:var(--mute)}
 .spg-hd{display:flex;min-width:0;align-items:center;gap:10px}
 .spg-ico{display:grid;width:30px;height:30px;flex-shrink:0;place-items:center;border-radius:9px;background:color-mix(in oklab,var(--c) 24%,transparent);color:var(--ink2)}

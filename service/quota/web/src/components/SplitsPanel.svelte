@@ -3,7 +3,7 @@
   // one card per group with where it went out; a box asks which group a
   // host falls in. Where the server lets them, members pick a route per
   // group.
-  import { chooseSplit, followSplits, groupIcon, lookupSplit, SERVER, splits, type SplitGroup, type SplitLookup } from "../lib/splits.svelte";
+  import { chooseSplit, followSplits, groupIcon, loadSplits, lookupSplit, SERVER, splits, type SplitGroup, type SplitLookup } from "../lib/splits.svelte";
   import { toast } from "../lib/toast.svelte";
   import RoutePick, { type PickOption } from "./RoutePick.svelte";
   import { fmtBytes } from "../lib/conns.svelte";
@@ -19,6 +19,8 @@
   $effect(() => {
     if (ui.view === "ob") return followSplits();
   });
+  // Read once at startup too, so the tab has its cards when it is first opened.
+  if (splits.groups === null) loadSplits();
 
   const groups = $derived(splits.groups ?? []);
 
@@ -225,7 +227,14 @@
   {/if}
 {/snippet}
 
-{#if groups.length}
+{#if !groups.length && splits.groups === null && !splits.failed}
+  <!-- Until the first read: the same frame with placeholder cards, so the page does not grow when they come in. -->
+  <section class="sp sp-wait" aria-labelledby="sp-h" aria-busy="true">
+    <div class="sp-hd"><div class="sp-ttl"><h3 id="sp-h">{t.spTitle}</h3></div></div>
+    <div class="cx-share sp-share" aria-hidden="true"><div class="empty"></div></div>
+    <ul class="sp-list" aria-hidden="true">{#each [0, 1, 2, 3, 4] as k (k)}<li class="spg sk" style:animation-delay="{k * 120}ms"></li>{/each}</ul>
+  </section>
+{:else if groups.length}
   <section class="sp" aria-labelledby="sp-h">
     <div class="sp-hd">
       <div class="sp-ttl"><h3 id="sp-h">{t.spTitle}</h3></div>
