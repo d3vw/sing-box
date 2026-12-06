@@ -294,8 +294,11 @@
       {#if !nodes.profiles.length}<div class="obl-empty">{@html ico("nodeAdd", 18)}<p>{t.obListHint}</p></div>{/if}
     </div>
     <!-- The editor is a modal dialog: Escape and a click outside close it,
-         asking first when there are unsaved changes. -->
+         asking first when there are unsaved changes. Escape is handled on
+         keydown: Chrome stops letting cancel be prevented after the first
+         time, which would drop unsaved changes on a second press. -->
     <dialog class="obd" aria-labelledby="ob-form-title" bind:this={dlg}
+      onkeydown={(e) => { if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); if (!selOpen) close(false); } }}
       oncancel={(e) => { e.preventDefault(); if (!selOpen) close(false); }}
       onpointerdown={(e) => (downOnBackdrop = e.target === dlg)}
       onclick={(e) => { if (downOnBackdrop && e.target === dlg) close(false); downOnBackdrop = false; }}>
