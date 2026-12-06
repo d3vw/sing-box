@@ -1,16 +1,17 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import type { PageUser } from "../lib/types";
+  import type { PageUser, Subscription as Sub } from "../lib/types";
   import { dismissable, setLang, setTheme, tr, ui, type Theme } from "../lib/state.svelte";
   import type { Lang } from "../lib/i18n";
   import { ico } from "../lib/icons";
   import Seg from "./Seg.svelte";
+  import Subscription from "./Subscription.svelte";
 
   // One row: the node, its inbound and status on the left, the tabs in the
-  // middle, theme and language on the right. When the row runs out of room
+  // middle, the subscription, theme and language on the right. When the row runs out of room
   // the tabs drop to a second row; on a phone they get a row of their own
   // that sticks to the top.
-  let { self, tabs }: { self: PageUser | null; tabs?: Snippet } = $props();
+  let { self, sub = null, tabs }: { self: PageUser | null; sub?: Sub | null; tabs?: Snippet } = $props();
   const t = $derived(tr());
   const dark = $derived(ui.theme === "dark");
 
@@ -18,6 +19,11 @@
   let open = $state(false);
   let box = $state<HTMLElement>();
   $effect(() => dismissable(() => box, () => open, () => (open = false)));
+  // The subscription is set up once in a client, so it waits behind a
+  // button instead of taking a column of the traffic page.
+  let subOpen = $state(false);
+  let subBox = $state<HTMLElement>();
+  $effect(() => dismissable(() => subBox, () => subOpen, () => (subOpen = false)));
 </script>
 
 <header class="hd" class:has-tabs={!!tabs}>
@@ -31,7 +37,15 @@
         </div>
       {/if}
     </div>
-    <div class="hd-r" bind:this={box}>
+    <div class="hd-r">
+      {#if sub}
+        <div class="sub-wrap" bind:this={subBox}>
+          <button type="button" class="sub-btn" aria-expanded={subOpen} aria-controls="sub-pop" aria-label={t.subscription} title={t.subscription}
+            onclick={() => { subOpen = !subOpen; open = false; }}>{@html ico("qr", 18, 1.5)}<span>{t.subscription}</span></button>
+          {#if subOpen}<div class="sub-pop" id="sub-pop" role="dialog" aria-label={t.subscription}><Subscription {sub} /></div>{/if}
+        </div>
+      {/if}
+      <div class="hd-ctl" bind:this={box}>
       <!-- A round button: the sun in light, the moon in dark; the new theme grows from it as a circle. -->
       <button type="button" class="theme-btn" class:dark aria-label={dark ? t.toLight : t.toDark} title={dark ? t.toLight : t.toDark}
         onclick={(e) => setTheme(dark ? "light" : "dark", e.currentTarget)}>
@@ -49,9 +63,10 @@
             onpick={(v: Lang) => { if (v !== ui.lang) setLang(v); }} />
         </div>
       </div>
-      <button type="button" class="menu-btn" id="menu-btn" aria-expanded={open} aria-controls="ctl" aria-label={t.menu} title={t.menu} onclick={() => (open = !open)}>
+      <button type="button" class="menu-btn" id="menu-btn" aria-expanded={open} aria-controls="ctl" aria-label={t.menu} title={t.menu} onclick={() => { open = !open; subOpen = false; }}>
         {@html ico("more", 18, 1.8)}
       </button>
+      </div>
     </div>
   </div>
   {#if tabs}<div class="hd-tabs">{@render tabs()}</div>{/if}

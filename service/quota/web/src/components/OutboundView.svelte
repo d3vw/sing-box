@@ -290,13 +290,13 @@
       <span class="stop add">{@html ico("plus", 16, 1.7)}<span class="lbl c">{t.routeNode}</span></span>
     {:else}
       {#key nodes.active}
-        <span class="pill" class:node={!!active}><span>{active ? active.name : t.obDefault}</span><span class="lbl c">{t.obCurrent}</span></span>
+        <span class="pill" class:node={!!active}><span>{active ? active.name : t.obDefault}</span>{#if activeLat?.busy}<span class="pill-lat"><span class="spin"></span></span>{:else if activeLat?.err}<span class="pill-lat obp-lat poor">{t.obFail}</span>{:else if activeLat && activeLat.ms != null}<span class="pill-lat obp-lat {tone(activeLat.ms)}">{activeLat.ms} ms</span>{/if}<span class="lbl c">{t.obCurrent}</span></span>
       {/key}
     {/if}
     <i></i>
     <span class="stop">{@html ico("globe", 15)}<span class="lbl r">{t.routeNet}</span></span>
   </div>
-  <div class="obv-body">
+  <div class="obv-body" class:solo={editing === null && nodes.profiles.length > 0}>
     <div class="obl" id="ob-list" role="radiogroup" aria-label={t.obTitle} bind:this={list}>
       {@render item(null)}
       {#each nodes.profiles as p (p.id)}{@render item(p)}{/each}
@@ -350,31 +350,6 @@
             <span>{t.obManualHint}</span>
             <button type="button" class="btn-sec ob-sm" onclick={() => open("")}>{@html ico("edit", 15)}{t.obManual}</button>
           </div>
-        </section>
-      {:else}
-        <section class="ob-sum" id="ob-hint" aria-labelledby="ob-sum-h">
-          <div class="ob-sum-hd">
-            <span>{t.obCurrent}</span>
-            <h3 id="ob-sum-h">{active ? active.name : t.obDefault}</h3>
-            {#if !active}<p>{t.obDefaultSub}</p>{/if}
-          </div>
-          {#if active}
-            <dl>
-              <div><dt>{t.obAddress}</dt><dd class="num">{active.server}:{active.server_port}</dd></div>
-              <div><dt>{t.cipher}</dt><dd class="num">{active.method}</dd></div>
-              <div><dt>{t.obLastTest}</dt><dd>
-                {#if activeLat?.busy}<span class="spin"></span>
-                {:else if activeLat?.err}<span class="obp-lat poor" title={activeLat.err}>{t.obFail}</span>
-                {:else if activeLat && activeLat.ms != null}<span class="obp-lat {tone(activeLat.ms)}">{activeLat.ms} ms</span>
-                {:else}<span class="muted">{t.obNever}</span>{/if}
-              </dd></div>
-            </dl>
-            <div class="ob-sum-btns">
-              <button type="button" class="btn-sec ob-sm" disabled={!!activeLat?.busy} onclick={() => testOne(active)}>{@html ico("speed", 15)}{t.obTest}</button>
-              <button type="button" class="btn-sec ob-sm" onclick={() => open(active.id)}>{@html ico("edit", 15)}{t.obEdit}</button>
-            </div>
-          {/if}
-          <p class="ob-sum-ft">{t.obHint}</p>
         </section>
       {/if}
     {/if}
