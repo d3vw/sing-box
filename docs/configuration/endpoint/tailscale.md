@@ -4,7 +4,8 @@ icon: material/new-box
 
 !!! quote "Changes in sing-box 1.15.0"
 
-    :material-plus: [on_demand](#on_demand)
+    :material-plus: [on_demand](#on_demand)\
+    :material-alert: [detour](#detour)
 
 !!! quote "Changes in sing-box 1.14.0"
 
@@ -41,6 +42,7 @@ icon: material/new-box
   "advertise_exit_node": false,
   "advertise_tags": [],
   "listen_port": 0,
+  "detour": "",
   "relay_server_port": 0,
   "relay_server_static_endpoints": [],
   "system_interface": false,
@@ -237,11 +239,17 @@ Allow the endpoint to be disconnected when necessary.
 
 ### Dial Fields
 
-!!! note
-
-    Dial Fields in Tailscale endpoints only control how it connects to the control plane and have nothing to do with actual connections.
+The dial fields apply to Tailscale control and DERP connections.
 
 See [Dial Fields](/configuration/shared/dial/) for details.
+
+#### detour
+
+Starting in sing-box 1.15.0, an explicit `detour` also routes outer IPv4 WireGuard, discovery, and STUN packets through the named outbound. With `detour` unset, Tailscale uses its system UDP binding.
+
+The UDP path supports Shadowsocks with native UDP, multiplexing, or UDP over TCP, and VLESS with multiplexing or `packetaddr`. A selector or URLTest can use any of these modes through its selected outbound. VLESS XUDP without multiplexing is not accepted. The proxy server must use the same UDP egress socket for multiple destinations in a session and return their source addresses. If the selected outbound cannot provide this UDP session, Tailscale can use DERP through the configured detour. While a detour is configured, native peer UDP and outer IPv6 UDP are disabled.
+
+Leave `listen_port`, `relay_server_port`, and `relay_server_static_endpoints` unset, and keep `TS_ENABLE_RAW_DISCO` disabled. The detour and its dependencies must be independent of this Tailscale endpoint. A group containing the endpoint, even indirectly, creates a dependency cycle.
 
 ### Interactive authentication
 
