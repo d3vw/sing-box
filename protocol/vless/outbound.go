@@ -126,6 +126,16 @@ func (h *Outbound) DialContext(ctx context.Context, network string, destination 
 	}
 }
 
+// ListenUnboundPacket opens one session that can address several UDP destinations.
+// Multiplex packet streams and packetaddr do this. Plain XUDP is bound to the
+// destination in the VLESS request, so it cannot share one egress mapping.
+func (h *Outbound) ListenUnboundPacket(ctx context.Context, destination M.Socksaddr) (net.PacketConn, error) {
+	if h.multiplexDialer == nil && !h.packetAddr {
+		return nil, E.New("VLESS multi-destination UDP requires multiplex or packetaddr")
+	}
+	return h.ListenPacket(ctx, destination)
+}
+
 func (h *Outbound) ListenPacket(ctx context.Context, destination M.Socksaddr) (net.PacketConn, error) {
 	if h.multiplexDialer == nil {
 		h.logger.InfoContext(ctx, "outbound packet connection to ", destination)

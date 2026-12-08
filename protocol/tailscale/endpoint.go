@@ -163,6 +163,13 @@ func NewEndpoint(ctx context.Context, router adapter.Router, logger log.ContextL
 	if options.AdvertiseExitNode && options.ExitNode != "" {
 		return nil, E.New("cannot advertise an exit node and use an exit node at the same time.")
 	}
+	var dependencies []string
+	if options.Detour != "" {
+		if err := validateUDPDetourOptions(options); err != nil {
+			return nil, err
+		}
+		dependencies = []string{options.Detour}
+	}
 	outboundDialer, err := dialer.NewWithOptions(dialer.Options{
 		Context:          ctx,
 		Options:          options.DialerOptions,
@@ -182,7 +189,7 @@ func NewEndpoint(ctx context.Context, router adapter.Router, logger log.ContextL
 	taildropDirectory = filemanager.BasePath(ctx, os.ExpandEnv(taildropDirectory))
 	taildropDirectory, _ = filepath.Abs(taildropDirectory)
 	tailscaleEndpoint := &Endpoint{
-		Adapter:           endpoint.NewAdapter(C.TypeTailscale, tag, []string{N.NetworkTCP, N.NetworkUDP, N.NetworkICMP}, nil),
+		Adapter:           endpoint.NewAdapter(C.TypeTailscale, tag, []string{N.NetworkTCP, N.NetworkUDP, N.NetworkICMP}, dependencies),
 		ctx:               ctx,
 		router:            router,
 		logger:            logger,
@@ -244,10 +251,7 @@ func NewEndpoint(ctx context.Context, router adapter.Router, logger log.ContextL
 }
 
 func (t *Endpoint) References() ([]string, []string) {
-	if t.detour == "" {
-		return nil, nil
-	}
-	return []string{t.detour}, nil
+	return t.Dependencies(), nil
 }
 
 func (t *Endpoint) Start(stage adapter.StartStage, scope *adapter.Scope) error {
@@ -282,6 +286,13 @@ func (t *Endpoint) start(scope *adapter.Scope) error {
 	t.server.ControlFunc = binding.control
 	t.server.ListenPacketFunc = binding.listenPacket
 	t.server.DefaultRouteFunc = binding.defaultRoute
+	if t.detour != "" {
+		if err := t.configureUDPDetour(); err != nil {
+			return err
+		}
+	} else {
+		t.logger.Debug("using system UDP for Tailscale peer traffic")
+	}
 	if t.systemInterface {
 		mtu := t.systemInterfaceMTU
 		if mtu == 0 {

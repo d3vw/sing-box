@@ -4,6 +4,7 @@ import (
 	"context"
 	"net"
 	"os"
+	"sync"
 	"time"
 
 	"github.com/sagernet/sing-box/adapter"
@@ -35,12 +36,17 @@ var (
 
 type MultiInbound struct {
 	inbound.Adapter
-	ctx      context.Context
-	router   adapter.ConnectionRouterEx
-	logger   logger.ContextLogger
-	listener *listener.Listener
-	service  shadowsocks.MultiService[multiUser]
-	tracker  adapter.SSMTracker
+	ctx              context.Context
+	router           adapter.ConnectionRouterEx
+	logger           logger.ContextLogger
+	listener         *listener.Listener
+	service          shadowsocks.MultiService[multiUser]
+	usersAccess      sync.RWMutex
+	users            []option.ShadowsocksUser
+	tracker          adapter.SSMTracker
+	method           string
+	serverPassword   string
+	subscriptionPort uint16
 }
 
 type multiUser struct {
@@ -75,6 +81,7 @@ func newMultiInbound(ctx context.Context, router adapter.Router, logger log.Cont
 			adapter.NewLegacyUpstreamHandler(adapter.InboundContext{}, inbound.newConnection, inbound.newPacketConnection, inbound),
 			ntp.TimeFuncFromContext(ctx),
 		)
+		inbound.serverPassword = options.Password
 	} else if common.Contains(shadowaead.List, options.Method) {
 		service, err = shadowaead.NewMultiService[multiUser](
 			options.Method,
@@ -98,6 +105,9 @@ func newMultiInbound(ctx context.Context, router adapter.Router, logger log.Cont
 		}
 	}
 	inbound.service = service
+	inbound.users = options.Users
+	inbound.method = options.Method
+	inbound.subscriptionPort = options.ListenPort
 	inbound.listener = listener.New(listener.Options{
 		Context:                  ctx,
 		Logger:                   logger,
@@ -126,10 +136,46 @@ func (h *MultiInbound) SetTracker(tracker adapter.SSMTracker) {
 	h.tracker = tracker
 }
 
+func (h *MultiInbound) QuotaUsers() []adapter.QuotaUser {
+	h.usersAccess.RLock()
+	defer h.usersAccess.RUnlock()
+	var result []adapter.QuotaUser
+	for _, u := range h.users {
+		quotaBytes := int64(0)
+		if u.QuotaBytes != nil {
+			quotaBytes = int64(u.QuotaBytes.Value())
+		}
+		if quotaBytes > 0 || u.Admin {
+			result = append(result, adapter.QuotaUser{
+				Name:             u.Name,
+				QuotaBytes:       quotaBytes,
+				Admin:            u.Admin,
+				Validity:         u.QuotaValidity,
+				Method:           h.method,
+				ServerPassword:   h.serverPassword,
+				UserPassword:     u.Password,
+				SubscriptionPort: h.subscriptionPort,
+			})
+		}
+	}
+	return result
+}
+
 func (h *MultiInbound) UpdateUsers(users []string, uPSKs []string) error {
-	return h.service.UpdateUsersWithPasswords(common.MapIndexed(users, func(index int, user string) multiUser {
+	h.usersAccess.Lock()
+	defer h.usersAccess.Unlock()
+	err := h.service.UpdateUsersWithPasswords(common.MapIndexed(users, func(index int, user string) multiUser {
 		return multiUser{index: index, name: user}
 	}), uPSKs)
+	if err != nil {
+		return err
+	}
+	h.users = common.Map(users, func(user string) option.ShadowsocksUser {
+		return option.ShadowsocksUser{
+			Name: user,
+		}
+	})
+	return nil
 }
 
 //nolint:staticcheck

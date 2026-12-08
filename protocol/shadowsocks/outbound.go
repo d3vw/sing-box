@@ -130,6 +130,12 @@ func (h *Outbound) ListenPacket(ctx context.Context, destination M.Socksaddr) (n
 	}
 }
 
+// ListenUnboundPacket opens a session that carries the remote address in each packet.
+// The first destination supplies routing metadata for stream-based UDP transports.
+func (h *Outbound) ListenUnboundPacket(ctx context.Context, destination M.Socksaddr) (net.PacketConn, error) {
+	return h.ListenPacket(ctx, destination)
+}
+
 func (h *Outbound) MultiplexEnabled() bool {
 	return h.multiplexDialer != nil
 }
