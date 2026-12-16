@@ -245,7 +245,7 @@ UDP NAT 过期时间。
 
 从 sing-box 1.15.0 起，显式设置 `detour` 也会将外层 IPv4 WireGuard、节点发现和 STUN 数据包交给指定出站。未设置 `detour` 时，Tailscale 使用系统 UDP 绑定。
 
-这条 UDP 路径支持 Shadowsocks 原生 UDP、多路复用和 UDP over TCP，也支持开启多路复用或 `packetaddr` 的 VLESS。Selector 或 URLTest 可以通过当前选中的出站使用这些模式。未开启多路复用的 VLESS XUDP 不会被接受。代理服务器须为会话中的不同目标复用同一个 UDP 出口套接字，并返回实际来源地址。选中的出站无法提供这种 UDP 会话时，Tailscale 可以通过 `detour` 使用 DERP。配置 `detour` 后，系统直连的节点 UDP 和外层 IPv6 UDP 会被禁用。
+这条 UDP 路径支持普通和开启多路复用的 Trojan、使用原生 UDP、多路复用或 UDP over TCP 的 Shadowsocks，以及开启多路复用或 `packetaddr` 的 VLESS。Selector 或 URLTest 可以通过当前选中的出站使用这些模式。未开启多路复用的 VLESS XUDP 不会被接受。代理服务器须为会话中的不同目标复用同一个 UDP 出口套接字，并返回实际来源地址。选中的出站无法提供这种 UDP 会话时，Tailscale 可以通过 `detour` 使用 DERP。配置 `detour` 后，系统直连的节点 UDP 和外层 IPv6 UDP 会被禁用。
 
 请留空 `listen_port`、`relay_server_port` 和 `relay_server_static_endpoints`，并关闭 `TS_ENABLE_RAW_DISCO`。指定出站及其依赖须能独立于此 Tailscale 端点工作。出站组直接或间接包含该端点都会产生循环依赖。
 

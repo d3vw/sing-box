@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/netip"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -19,8 +20,10 @@ import (
 	"github.com/sagernet/sing-box/option"
 	"github.com/sagernet/sing-box/protocol/group"
 	"github.com/sagernet/sing-box/protocol/shadowsocks"
+	"github.com/sagernet/sing-box/protocol/trojan"
 	"github.com/sagernet/sing-box/protocol/vless"
 	"github.com/sagernet/sing-box/route"
+	trojanprotocol "github.com/sagernet/sing-box/transport/trojan"
 	"github.com/sagernet/sing-shadowsocks/shadowaead"
 	vlessprotocol "github.com/sagernet/sing-vmess/vless"
 	"github.com/sagernet/sing/common/buf"
@@ -158,43 +161,15 @@ func TestUDPDetourVLESS(t *testing.T) {
 	logger := log.NewNOPFactory().Logger()
 	firstTarget := listenLoopbackUDP(t)
 	secondTarget := listenLoopbackUDP(t)
-	serverDialer, err := dialer.NewDefault(ctx, option.DialerOptions{})
-	require.NoError(t, err)
-	connections := route.NewConnectionManager(ctx, logger)
-	proxyRouter, err := mux.NewRouterWithOptions(
-		&udpDetourTestRouter{connections: connections, dialer: serverDialer},
-		logger, option.InboundMultiplexOptions{Enabled: true},
-	)
-	require.NoError(t, err)
-	vlessService := vlessprotocol.NewService[int](logger, &vlessUDPDetourHandler{router: proxyRouter})
+	vlessService := vlessprotocol.NewService[int](logger, newUDPDetourHandler(t))
 	const userID = "11111111-1111-1111-1111-111111111111"
 	vlessService.UpdateUsers([]int{0}, []string{userID}, []string{""})
-	tcpServer, err := net.Listen("tcp", "127.0.0.1:0")
-	require.NoError(t, err)
-	serveDone := make(chan struct{})
-	go func() {
-		defer close(serveDone)
-		for {
-			conn, err := tcpServer.Accept()
-			if err != nil {
-				return
-			}
-			go func() {
-				defer conn.Close()
-				vlessService.NewConnection(ctx, conn, M.SocksaddrFromNet(conn.RemoteAddr()), nil)
-			}()
-		}
-	}()
-	t.Cleanup(func() {
-		tcpServer.Close()
-		<-serveDone
-	})
+	serverAddr := serveUDPDetourTCP(t, vlessService.NewConnection)
 
 	registry := outbound.NewRegistry()
 	vless.RegisterOutbound(registry)
 	manager := outbound.NewManager(registry, nil, "")
 	outboundCtx := service.ContextWith[adapter.OutboundManager](ctx, manager)
-	serverAddr := tcpServer.Addr().(*net.TCPAddr).AddrPort()
 	packetEncoding := "xudp"
 	require.NoError(t, manager.Create(outboundCtx, nil, logger, "proxy", "vless", &option.VLESSOutboundOptions{
 		ServerOptions:  option.ServerOptions{Server: serverAddr.Addr().String(), ServerPort: serverAddr.Port()},
@@ -224,15 +199,93 @@ func TestUDPDetourVLESS(t *testing.T) {
 	require.ErrorContains(t, err, "requires multiplex or packetaddr")
 }
 
-type vlessUDPDetourHandler struct {
+func TestUDPDetourTrojan(t *testing.T) {
+	for _, mode := range []struct {
+		name      string
+		multiplex *option.OutboundMultiplexOptions
+	}{
+		{name: "plain"},
+		{name: "smux", multiplex: &option.OutboundMultiplexOptions{Enabled: true, Protocol: "smux", Padding: true}},
+	} {
+		t.Run(mode.name, func(t *testing.T) {
+			ctx := t.Context()
+			logger := log.NewNOPFactory().Logger()
+			secret := t.Name()
+			server := trojanprotocol.NewService[int](newUDPDetourHandler(t), nil, logger)
+			require.NoError(t, server.UpdateUsers([]int{0}, []string{secret}))
+			serverAddr := serveUDPDetourTCP(t, server.NewConnection)
+
+			registry := outbound.NewRegistry()
+			trojan.RegisterOutbound(registry)
+			manager := outbound.NewManager(registry, nil, "")
+			outboundCtx := service.ContextWith[adapter.OutboundManager](ctx, manager)
+			require.NoError(t, manager.Create(outboundCtx, nil, logger, "proxy", "trojan", &option.TrojanOutboundOptions{
+				ServerOptions: option.ServerOptions{Server: serverAddr.Addr().String(), ServerPort: serverAddr.Port()},
+				Password:      secret,
+				Multiplex:     mode.multiplex,
+			}))
+			proxy, _ := manager.Outbound("proxy")
+			scope := adapter.NewScope(ctx, logger)
+			t.Cleanup(func() { scope.Close() })
+			require.NoError(t, proxy.(*trojan.Outbound).Start(adapter.StartStateInitialize, scope))
+			endpoint := &Endpoint{ctx: outboundCtx, logger: logger, detour: "proxy", server: new(tsnet.Server)}
+			exerciseProxyUDP(t, endpoint, listenLoopbackUDP(t), listenLoopbackUDP(t), true)
+		})
+	}
+}
+
+func newUDPDetourHandler(t *testing.T) *udpDetourHandler {
+	t.Helper()
+	ctx := t.Context()
+	logger := log.NewNOPFactory().Logger()
+	serverDialer, err := dialer.NewDefault(ctx, option.DialerOptions{})
+	require.NoError(t, err)
+	connections := route.NewConnectionManager(ctx, logger)
+	proxyRouter, err := mux.NewRouterWithOptions(
+		&udpDetourTestRouter{connections: connections, dialer: serverDialer},
+		logger, option.InboundMultiplexOptions{Enabled: true},
+	)
+	require.NoError(t, err)
+	return &udpDetourHandler{router: proxyRouter}
+}
+
+func serveUDPDetourTCP(t *testing.T, handle func(context.Context, net.Conn, M.Socksaddr, N.CloseHandlerFunc) error) netip.AddrPort {
+	t.Helper()
+	ctx := t.Context()
+	tcpServer, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	serveDone := make(chan struct{})
+	go func() {
+		defer close(serveDone)
+		for {
+			conn, err := tcpServer.Accept()
+			if err != nil {
+				return
+			}
+			// On success the handler owns the connection, including asynchronous UDP forwarding.
+			go func() {
+				if err := handle(ctx, conn, M.SocksaddrFromNet(conn.RemoteAddr()), nil); err != nil {
+					conn.Close()
+				}
+			}()
+		}
+	}()
+	t.Cleanup(func() {
+		tcpServer.Close()
+		<-serveDone
+	})
+	return tcpServer.Addr().(*net.TCPAddr).AddrPort()
+}
+
+type udpDetourHandler struct {
 	router adapter.ConnectionRouterEx
 }
 
-func (h *vlessUDPDetourHandler) NewConnectionEx(ctx context.Context, conn net.Conn, source M.Socksaddr, destination M.Socksaddr, onClose N.CloseHandlerFunc) {
+func (h *udpDetourHandler) NewConnectionEx(ctx context.Context, conn net.Conn, source M.Socksaddr, destination M.Socksaddr, onClose N.CloseHandlerFunc) {
 	h.router.RouteConnectionEx(ctx, conn, adapter.InboundContext{Source: source, Destination: destination}, onClose)
 }
 
-func (h *vlessUDPDetourHandler) NewPacketConnectionEx(ctx context.Context, conn N.PacketConn, source M.Socksaddr, destination M.Socksaddr, onClose N.CloseHandlerFunc) {
+func (h *udpDetourHandler) NewPacketConnectionEx(ctx context.Context, conn N.PacketConn, source M.Socksaddr, destination M.Socksaddr, onClose N.CloseHandlerFunc) {
 	h.router.RoutePacketConnectionEx(ctx, conn, adapter.InboundContext{Source: source, Destination: destination}, onClose)
 }
 
@@ -291,7 +344,8 @@ func exerciseProxyUDP(t *testing.T, endpoint *Endpoint, firstTarget *net.UDPConn
 	require.NoError(t, err)
 	require.Equal(t, transaction, responseID)
 
-	peerSource := roundTripUDPDetour(t, packetConn, secondTarget, "peer")
+	// Exercise a full-size tunnel datagram after the small STUN exchange.
+	peerSource := roundTripUDPDetour(t, packetConn, secondTarget, strings.Repeat("peer", 320))
 	require.Equal(t, mappedAddress, peerSource, "STUN and the peer must see the same proxy egress socket")
 
 	if checkTimeout {
@@ -422,7 +476,7 @@ func roundTripUDPDetour(t *testing.T, binding nettype.PacketConn, target *net.UD
 	targetAddr := target.LocalAddr().(*net.UDPAddr).AddrPort()
 	_, err := binding.WriteToUDPAddrPort([]byte(payload), targetAddr)
 	require.NoError(t, err)
-	packet := make([]byte, 128)
+	packet := make([]byte, 1500)
 	n, source, err := target.ReadFromUDPAddrPort(packet)
 	require.NoError(t, err)
 	require.Equal(t, payload, string(packet[:n]))
