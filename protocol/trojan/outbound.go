@@ -116,6 +116,12 @@ func (h *Outbound) ListenPacket(ctx context.Context, destination M.Socksaddr) (n
 	}
 }
 
+// ListenUnboundPacket shares one session across UDP destinations. Both Trojan
+// UDP frames and multiplex packet streams carry the address of each datagram.
+func (h *Outbound) ListenUnboundPacket(ctx context.Context, destination M.Socksaddr) (net.PacketConn, error) {
+	return h.ListenPacket(ctx, destination)
+}
+
 func (h *Outbound) MultiplexEnabled() bool {
 	if h.multiplexDialer != nil {
 		return true
