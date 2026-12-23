@@ -111,6 +111,10 @@ Hysteria 用户
 
 认证密码。
 
+#### users.quota_bytes, users.admin
+
+用户级别配额，参见 [用户级别配额](/configuration/service/quota/#per-user-quota)。
+
 #### ignore_client_bandwidth
 
 *当 `up_mbps` 和 `down_mbps` 未设定时*:

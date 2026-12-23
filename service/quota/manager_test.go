@@ -95,3 +95,27 @@ func TestRoutedConnectionTracksAggregateUser(t *testing.T) {
 		t.Fatal("expected write to fail after CloseUserConnections closed the connection")
 	}
 }
+
+func TestHysteria2SubscriptionURI(t *testing.T) {
+	m := NewManager()
+	m.AddUser("hy2-in", adapter.QuotaUser{
+		Name:             "grey",
+		QuotaBytes:       300 << 30,
+		Type:             "hysteria2",
+		UserPassword:     "pass",
+		SubscriptionPort: 9443,
+		ServerName:       "xms.grey.ac",
+	})
+	state := m.userState("hy2-in", "grey")
+	if state == nil {
+		t.Fatal("expected hysteria2 user to be registered")
+	}
+	uri, ok := state.SubscriptionURI()
+	if !ok {
+		t.Fatal("expected hysteria2 subscription URI")
+	}
+	want := "hy2://pass@xms.grey.ac:9443?sni=xms.grey.ac#grey"
+	if uri != want {
+		t.Fatalf("unexpected subscription URI: got %q, want %q", uri, want)
+	}
+}

@@ -114,6 +114,10 @@ Hysteria2 users
 
 Authentication password
 
+#### users.quota_bytes, users.admin
+
+Per-user quota, see [Per-user quota](/configuration/service/quota/#per-user-quota).
+
 #### ignore_client_bandwidth
 
 *When `up_mbps` and `down_mbps` are not set*:

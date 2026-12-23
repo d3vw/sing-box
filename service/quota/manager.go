@@ -43,8 +43,8 @@ type UserState struct {
 	SubscriptionServer string
 	SubscriptionPort   uint16
 
-	// Type is empty for Shadowsocks or "anytls"; ServerName is the TLS SNI
-	// (and fallback host) for anytls links.
+	// Type is empty for Shadowsocks, "anytls" or "hysteria2"; ServerName is
+	// the TLS SNI (and fallback host) for anytls and hysteria2 links.
 	Type       string
 	ServerName string
 
@@ -62,6 +62,9 @@ type UserState struct {
 func (s *UserState) SubscriptionURI() (uri string, ok bool) {
 	if s.Type == "anytls" {
 		return s.anyTLSSubscriptionURI()
+	}
+	if s.Type == "hysteria2" {
+		return s.hysteria2SubscriptionURI()
 	}
 	if s.Method == "" || s.UserPassword == "" || s.SubscriptionServer == "" || s.SubscriptionPort == 0 {
 		return "", false
@@ -85,6 +88,28 @@ func (s *UserState) anyTLSSubscriptionURI() (uri string, ok bool) {
 	}
 	u := url.URL{
 		Scheme:   "anytls",
+		User:     url.User(s.UserPassword),
+		Host:     net.JoinHostPort(host, strconv.Itoa(int(s.SubscriptionPort))),
+		Fragment: s.Key.UserName,
+	}
+	if s.ServerName != "" {
+		u.RawQuery = url.Values{"sni": {s.ServerName}}.Encode()
+	}
+	return u.String(), true
+}
+
+// hysteria2SubscriptionURI builds a hy2://password@host:port/?sni=...#name
+// link, as understood by sing-box and official Hysteria2 clients.
+func (s *UserState) hysteria2SubscriptionURI() (uri string, ok bool) {
+	host := s.SubscriptionServer
+	if host == "" {
+		host = s.ServerName
+	}
+	if s.UserPassword == "" || host == "" || s.SubscriptionPort == 0 {
+		return "", false
+	}
+	u := url.URL{
+		Scheme:   "hy2",
 		User:     url.User(s.UserPassword),
 		Host:     net.JoinHostPort(host, strconv.Itoa(int(s.SubscriptionPort))),
 		Fragment: s.Key.UserName,

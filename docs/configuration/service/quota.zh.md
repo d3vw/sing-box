@@ -53,7 +53,7 @@ Quota 服务用于统计指定入站标签的流量使用情况，并在配额�
 
 ### 用户级别配额
 
-多用户入站（`vmess`、`vless`、`trojan`、`anytls`、`naive` 和 `shadowsocks`）还可以在每个 `users[]` 条目上设置 `quota_bytes` 和 `admin`。Quota 服务会自动发现这些配置，并按 `(入站标签, 用户名)` 统计用量：
+多用户入站（`vmess`、`vless`、`trojan`、`anytls`、`naive`、`hysteria2` 和 `shadowsocks`）还可以在每个 `users[]` 条目上设置 `quota_bytes` 和 `admin`。Quota 服务会自动发现这些配置，并按 `(入站标签, 用户名)` 统计用量：
 
 ```json
 {

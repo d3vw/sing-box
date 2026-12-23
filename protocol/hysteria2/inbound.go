@@ -43,6 +43,10 @@ type Inbound struct {
 	tlsConfig    tls.ServerConfig
 	service      *hysteria2.Service[int]
 	userNameList []string
+
+	users            []option.Hysteria2User
+	subscriptionPort uint16
+	serverName       string
 }
 
 func NewInbound(ctx context.Context, router adapter.Router, logger log.ContextLogger, tag string, options option.Hysteria2InboundOptions) (adapter.Inbound, error) {
@@ -221,7 +225,35 @@ func NewInbound(ctx context.Context, router adapter.Router, logger log.ContextLo
 	hysteriaService.UpdateUsers(userList, userPasswordList)
 	inbound.service = hysteriaService
 	inbound.userNameList = userNameList
+	inbound.users = options.Users
+	inbound.subscriptionPort = options.ListenPort
+	if options.TLS != nil {
+		inbound.serverName = options.TLS.ServerName
+	}
 	return inbound, nil
+}
+
+func (h *Inbound) QuotaUsers() []adapter.QuotaUser {
+	var result []adapter.QuotaUser
+	for _, user := range h.users {
+		quotaBytes := int64(0)
+		if user.QuotaBytes != nil {
+			quotaBytes = int64(user.QuotaBytes.Value())
+		}
+		if quotaBytes > 0 || user.Admin {
+			result = append(result, adapter.QuotaUser{
+				Name:             user.Name,
+				QuotaBytes:       quotaBytes,
+				Admin:            user.Admin,
+				Validity:         user.QuotaValidity,
+				Type:             C.TypeHysteria2,
+				UserPassword:     user.Password,
+				SubscriptionPort: h.subscriptionPort,
+				ServerName:       h.serverName,
+			})
+		}
+	}
+	return result
 }
 
 func (h *Inbound) NewConnectionEx(ctx context.Context, conn net.Conn, source M.Socksaddr, destination M.Socksaddr, onClose N.CloseHandlerFunc) {

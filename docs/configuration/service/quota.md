@@ -53,8 +53,8 @@ The quota counts both uplink and downlink traffic.
 
 ### Per-user quota
 
-Multi-user inbounds (`vmess`, `vless`, `trojan`, `anytls`, `naive` and
-`shadowsocks`) additionally accept `quota_bytes` and `admin` on each `users[]`
+Multi-user inbounds (`vmess`, `vless`, `trojan`, `anytls`, `naive`,
+`hysteria2` and `shadowsocks`) additionally accept `quota_bytes` and `admin` on each `users[]`
 entry. The quota service discovers these automatically and tracks usage per
 `(inbound tag, user name)`:
 

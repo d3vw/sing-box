@@ -7,6 +7,7 @@ import (
 
 	C "github.com/sagernet/sing-box/constant"
 	"github.com/sagernet/sing-box/schema"
+	"github.com/sagernet/sing/common/byteformats"
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/sagernet/sing/common/json"
 	"github.com/sagernet/sing/common/json/badjson"
@@ -111,8 +112,11 @@ func (o Hysteria2Obfs) DescribeSchema(builder schema.Builder) (*schema.Node, err
 }
 
 type Hysteria2User struct {
-	Name     string `json:"name,omitempty"`
-	Password string `json:"password,omitempty"`
+	Name       string                   `json:"name,omitempty"`
+	Password   string                   `json:"password,omitempty"`
+	QuotaBytes *byteformats.MemoryBytes `json:"quota_bytes,omitempty"`
+	Admin      bool                     `json:"admin,omitempty"`
+	QuotaValidity
 }
 
 type _Hysteria2Masquerade struct {
