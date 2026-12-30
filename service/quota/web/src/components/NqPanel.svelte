@@ -3,11 +3,11 @@
   // is one line: the title, the verdict, the three numbers and the button;
   // "Curve" (or a click anywhere on the line) unfolds the per-packet curve
   // below. While testing, the top edge doubles as a progress bar.
+  import { slide } from "svelte/transition";
   import type { NetQuality } from "../lib/nq.svelte";
   import { shiny } from "../lib/shiny";
-  import { tr } from "../lib/state.svelte";
+  import { reduced, tr } from "../lib/state.svelte";
   import { ico } from "../lib/icons";
-  import Collapse from "./Collapse.svelte";
   import NqPlot from "./NqPlot.svelte";
   import Reading from "./Reading.svelte";
 
@@ -58,8 +58,8 @@
       {/if}
     </span>
   </div>
-  <Collapse open={shown} drop id="nqp-body">
-    <div class="nqp-in">
+  {#if shown}
+    <div class="nqp-in" id="nqp-body" transition:slide={{ duration: reduced ? 0 : 250 }}>
       <NqPlot {nq} mobile={false} id="cx" />
       <div class="nqp-foot">
         <p role="status">
@@ -72,5 +72,5 @@
         </span>
       </div>
     </div>
-  </Collapse>
+  {/if}
 </section>

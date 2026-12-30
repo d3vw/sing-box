@@ -1,6 +1,7 @@
 package quota
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -80,6 +81,40 @@ func TestPortalModernShowsExpiry(t *testing.T) {
 	if !listed {
 		t.Fatalf("expected the user list to show the expiry: %+v", page.Users)
 	}
+}
+
+func TestPortalModernPaceFollowsTheUsersCycle(t *testing.T) {
+	h, _ := newTestDashboard(t)
+	state := h.manager.userState(testInboundTag, testUserName)
+	expect := func(name string, now time.Time, want float64) {
+		t.Helper()
+		page := h.buildPageAt(testInboundTag, testUserName, false, now)
+		if want < 0 {
+			if page.Pace != nil {
+				t.Fatalf("%s: expected no pace, got %v", name, *page.Pace)
+			}
+		} else if page.Pace == nil || math.Abs(*page.Pace-want) > 0.01 {
+			t.Fatalf("%s: expected pace %v, got %v", name, want, page.Pace)
+		}
+	}
+	// 7.75 of October's 31 days.
+	expect("reset day", bjt(2026, 10, 8, 18, 0), 25)
+	// The service ends 21 days in, before the reset.
+	state.ExpiresAt = bjt(2026, 10, 22, 0, 0)
+	expect("expiry before reset", bjt(2026, 10, 8, 0, 0), 100.0/3)
+	// The service began within this cycle.
+	state.StartDate = bjt(2026, 10, 12, 0, 0)
+	expect("start within the cycle", bjt(2026, 10, 14, 12, 0), 25)
+	// Without resets the service period is the cycle.
+	h.manager.SetResetDay(0)
+	state.StartDate, state.ExpiresAt = bjt(2026, 10, 1, 0, 0), bjt(2027, 1, 9, 0, 0)
+	expect("service period", bjt(2026, 10, 31, 0, 0), 30)
+	// A monthly quota runs from the user's own day: Nov 1 to Dec 1.
+	state.MonthlyQuota = true
+	expect("monthly quota", bjt(2026, 11, 16, 0, 0), 50)
+	expect("expired", bjt(2027, 1, 10, 0, 0), -1)
+	state.MonthlyQuota, state.StartDate, state.ExpiresAt = false, time.Time{}, time.Time{}
+	expect("no cycle", bjt(2026, 11, 16, 0, 0), -1)
 }
 
 func TestPortalModernForecastRunsToEarlierOfResetAndExpiry(t *testing.T) {

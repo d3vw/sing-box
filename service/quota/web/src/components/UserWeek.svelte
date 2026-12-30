@@ -14,7 +14,7 @@
   const geom = $derived.by(() => {
     const n = week.length;
     const pts = week.map((d, i) => ({
-      x: n <= 1 ? 50 : (i / (n - 1)) * 100,
+      x: ((i + 0.5) / n) * 100, // over the middle of its weekday below
       y: 96 - Math.max(0, d.h) * 0.86,
     }));
     const line = pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ");
@@ -40,7 +40,7 @@
     const r = plot!.getBoundingClientRect();
     if (!r.width || !week.length) return;
     kbd = false;
-    select(clamp(Math.round(((x - r.left) / r.width) * (week.length - 1)), 0, week.length - 1));
+    select(clamp(Math.floor(((x - r.left) / r.width) * week.length), 0, week.length - 1));
   }
   function keydown(e: KeyboardEvent) {
     const n = week.length;
@@ -76,7 +76,7 @@
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       <line class="base" x1="0" y1="96" x2="100" y2="96" />
       {#if !flat}<path class="area" d={geom.area} />{/if}
-      <path class="line" pathLength="1" d={geom.line} />
+      <path class="line" d={geom.line} />
     </svg>
     {#if day}
       <i class="u-guide" style="left:{geom.pts[active!].x}%"></i>

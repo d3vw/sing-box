@@ -33,6 +33,10 @@ const zh = {
     a[0] === b[0] && a[1] === b[1] ? a[0] + " 月 " + a[1] + " 日"
       : a[0] === b[0] ? a[0] + " 月 " + a[1] + "–" + b[1] + " 日"
       : a[0] + " 月 " + a[1] + " 日–" + b[0] + " 月 " + b[1] + " 日",
+  rulerEnd: (e: End) => (e === "expiry" ? "到期" : "重置") + "时预计", rulerUsed: (p: number) => p >= 100 ? "用完" : "用到 " + Math.round(p) + "%",
+  pace: "均速", paceDiff: (d: number) => Math.abs(d) < 1 ? "正好持平" : (d > 0 ? "多用了 " : "少用了 ") + Math.round(Math.abs(d)) + "%",
+  paceTip: (used: string, pace: number) => "额度用了 " + used + "%，时间过了 " + Math.round(pace) + "%",
+  rulerTip: (p: number, e: End) => "虚线：照最近用量，" + (e === "expiry" ? "到期" : "重置") + "时预计" + (p >= 100 ? "用完" : "用到 " + Math.round(p) + "%"),
   basisToggle: "查看每天可用量",
   basisLeft: (r: string, per: string, e: End): Part[] => ["照最近的用量，" + (e === "expiry" ? "到期" : "重置") + "时预计剩 ", { b: r }, "；余量平摊下来，每天可用约 ", { b: per }],
   basisRunOutBy: (r: string, per: string, e: End): Part[] => ["要是用完，多半在 ", { b: r }, "；想撑到" + (e === "expiry" ? "到期" : "重置") + "，每天最多用约 ", { b: per }],
@@ -73,7 +77,7 @@ const zh = {
   obNewTitle: "添加节点", obEditTitle: "编辑节点", obCancel: "关闭", obName: "名称", obNamePh: "不填就用服务器地址",
   obImport: "导入", obImportPh: "粘贴 ss:// 链接自动填好", obImportBad: "认不出这个 ss:// 链接", obImported: "已从链接填好，检查后保存",
   obDiscard: "改动还没保存，确定放弃？", obDiscardOk: "放弃", askCancel: "取消", obUnsaved: "未保存", obSaved: "节点已保存", obPickHint: "点这一行就能切换过去",
-  vtMain: "流量", vtConns: "连接",
+  vtMain: "流量", vtConns: "连接", vtUsers: "用户",
   cxTitle: "实时连接", cxActive: "活跃", cxClosedTotal: "累计关闭", cxUp: "活跃连接上传", cxDown: "活跃连接下载",
   cxLive: "实时", cxOffline: "已断开，稍后重连", cxTabActive: (n: number | string) => "活跃 " + n, cxTabClosed: (n: number | string) => "已关闭 " + n, cxNetAll: "全部",
   cxSearch: "按域名、地址、协议或出站筛选", cxEmptyActive: "现在没有活跃连接", cxEmptyClosed: "还没有关闭的连接", cxNoMatch: "没有匹配的连接",
@@ -108,7 +112,7 @@ const zh = {
   serverSince: (m: number, d: number) => "自 " + m + " 月 " + d + " 日",
   serverMore: (more: string, per: string) => "大约还要 " + more + " · 日均 " + per,
   serverEarly: "用满一天后再预估",
-  allUsers: "全部用户", reset: "重置", resetConfirm: "确定重置该用户的流量？", resetDone: (n: string) => "已重置 " + n + " 的流量",
+  usersCount: (n: number) => "共 " + n + " 人", usersOver: (n: number) => n + " 人超额", reset: "重置", resetConfirm: "确定重置该用户的流量？", resetDone: (n: string) => "已重置 " + n + " 的流量",
   weekAria: (n: string) => n + " 最近 7 天每天的用量，用左右方向键逐天查看",
 };
 
@@ -131,6 +135,10 @@ const en: Dict = {
   fcChance: (p) => "~" + chanceEn(p) + "% chance to run out early",
   fcDate: (r) => "likely out " + r,
   dateRange: (a, b) => a[0] === b[0] && a[1] === b[1] ? md(a) : a[0] === b[0] ? md(a) + "–" + b[1] : md(a) + " – " + md(b),
+  rulerEnd: (e) => "Expected by " + (e === "expiry" ? "expiry" : "reset"), rulerUsed: (p) => p >= 100 ? "used up" : Math.round(p) + "% used",
+  pace: "Even pace", paceDiff: (d) => Math.abs(d) < 1 ? "right on it" : Math.round(Math.abs(d)) + "% " + (d > 0 ? "over" : "under"),
+  paceTip: (used, pace) => used + "% of the quota used, " + Math.round(pace) + "% of the time passed",
+  rulerTip: (p, e) => "Dashed: at your recent usage, " + (p >= 100 ? "used up" : Math.round(p) + "% used") + " by " + (e === "expiry" ? "expiry" : "reset"),
   basisToggle: "Show daily allowance",
   basisLeft: (r, per, e) => ["At your recent pace, expect ", { b: r }, " left at " + (e === "expiry" ? "expiry" : "reset") + "; what you have now works out to about ", { b: per }, " a day"],
   basisRunOutBy: (r, per, e) => ["If it runs out, most likely ", { b: r }, "; to last until " + (e === "expiry" ? "expiry" : "reset") + ", keep to about ", { b: per }, " a day"],
@@ -168,7 +176,7 @@ const en: Dict = {
   obNewTitle: "Add node", obEditTitle: "Edit node", obCancel: "Close", obName: "Name", obNamePh: "Defaults to the server",
   obImport: "Import", obImportPh: "Paste an ss:// link to fill in", obImportBad: "Couldn't read that ss:// link", obImported: "Filled in from the link; check and save",
   obDiscard: "Discard unsaved changes?", obDiscardOk: "Discard", askCancel: "Cancel", obUnsaved: "Unsaved", obSaved: "Node saved", obPickHint: "Click its row to switch to it",
-  vtMain: "Traffic", vtConns: "Connections",
+  vtMain: "Traffic", vtConns: "Connections", vtUsers: "Users",
   cxTitle: "Live connections", cxActive: "Active", cxClosedTotal: "Closed in total", cxUp: "Active upload", cxDown: "Active download",
   cxLive: "Live", cxOffline: "Disconnected, retrying", cxTabActive: (n) => "Active " + n, cxTabClosed: (n) => "Closed " + n, cxNetAll: "All",
   cxSearch: "Filter by host, address, protocol or outbound", cxEmptyActive: "No active connections", cxEmptyClosed: "No closed connections yet", cxNoMatch: "No matching connections",
@@ -203,7 +211,7 @@ const en: Dict = {
   serverSince: (m, d) => "since " + md([m, d]),
   serverMore: (more, per) => "about " + more + " more · " + per + " / day",
   serverEarly: "A full day is needed to estimate",
-  allUsers: "All users", reset: "Reset", resetConfirm: "Reset this user's traffic?", resetDone: (n) => "Reset the traffic of " + n,
+  usersCount: (n) => n + (n === 1 ? " user" : " users"), usersOver: (n) => n + " over quota", reset: "Reset", resetConfirm: "Reset this user's traffic?", resetDone: (n) => "Reset the traffic of " + n,
   weekAria: (n: string) => "Daily usage of " + n + " over the last 7 days; use the arrow keys to step through days",
 };
 

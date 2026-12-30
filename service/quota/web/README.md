@@ -23,6 +23,7 @@ Without inlined data the app fetches it from `/quota/api/page`.
 - `src/components/Counter.svelte`: the rolling remaining figure
 - `src/components/Tabs.svelte`: the page tabs in the header; `NqPanel.svelte`:
   the network quality test at the top of the connections tab
+- `src/components/Users.svelte`: the users tab, for admins only
 - `src/lib/icons.ts`: `ico()` draws the HugeIcons Stroke Rounded icons in
   `src/lib/hugeicons.ts`, copied from `@hugeicons/core-free-icons`
 

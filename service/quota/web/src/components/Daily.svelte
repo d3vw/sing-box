@@ -94,7 +94,7 @@
 </script>
 
 <section class="chart daily">
-  <div class="sec-hd"><h2>{@html ico("calendar", 16, 1.5)}{t.dailyTitle}</h2><span class="sec-sub" id="daily-sub">{t.lastDays(daily.days)}</span></div>
+  <div class="sec-hd"><h2>{@html ico("calendar", 16, 1.5)}{t.dailyTitle}</h2><span class="sec-sub" id="daily-sub">{#if daily.budget}<span class="bl-key"><i></i>{t.budgetLabel} <b>{daily.budget}</b></span> · {/if}{t.lastDays(daily.days)}</span></div>
   <div class="stats">
     <div class="stat" class:on={statOn === "avg"} tabindex="0" {...statHandlers("avg")}><span class="stat-l">{t.statAvg}</span><span class="stat-v"><b>{daily.avg}</b></span></div>
     <div class="stat" class:on={statOn === "peak"} tabindex="0" {...statHandlers("peak")}><span class="stat-l">{t.statPeak}</span><span class="stat-v"><b>{daily.peakValue}</b></span></div>
@@ -113,7 +113,7 @@
     {#each B as b, i (i)}
       <div class="bar" class:today={b.ago === 0} class:hot={b.hot} class:on={i === active} class:dim={link.bars !== null && b.ago !== link.bars} bind:this={barEls[i]}><i style="height:{b.h}%;--i:{i}"></i></div>
     {/each}
-    {#if daily.budget}<div class="bl budget" style="bottom:{daily.budgetPos}%" aria-hidden="true"><span><span>{t.budgetLabel}</span> <b>{daily.budget}</b></span></div>{/if}
+    {#if daily.budget}<div class="bl budget" style="bottom:{daily.budgetPos}%" aria-hidden="true"></div>{/if}
     <div class="bl avg" style="bottom:{daily.avgPos}%" aria-hidden="true"><span><span>{t.statAvg}</span> <b>{daily.avg}</b></span></div>
     <Tip id="bars-tip" {tip} style={tipStyle} />
   </div>

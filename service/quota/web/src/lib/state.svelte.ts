@@ -22,7 +22,7 @@ const root = document.documentElement;
 export const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export type Theme = "light" | "dark";
-export type View = "main" | "ob" | "cx";
+export type View = "main" | "ob" | "cx" | "us";
 
 // The head script in index.html has already set the theme and language on
 // <html> before the first paint; the app takes over from there.
@@ -63,10 +63,17 @@ export function setLang(lang: Lang) {
   requestAnimationFrame(() => setTimeout(() => particleSwap(() => showLang(lang), () => showLang(prev))));
 }
 
+/** The phone browser's bar takes the page's color, whatever the system's theme. */
+function paintBar() {
+  const color = getComputedStyle(root).getPropertyValue("--page").trim();
+  for (const m of document.querySelectorAll<HTMLMetaElement>("meta[name=theme-color]")) m.content = color;
+}
+
 /** Switches the theme, revealed as a circle growing from the button pressed. */
 export function setTheme(theme: Theme, from: HTMLElement) {
   const apply = () => {
     root.dataset.theme = theme;
+    paintBar();
     store("quota-theme", theme);
     flushSync(() => {
       ui.theme = theme;
@@ -83,7 +90,7 @@ export function setTheme(theme: Theme, from: HTMLElement) {
   document.startViewTransition(apply).ready.then(() => {
     root.animate(
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-      { duration: 450, easing: "cubic-bezier(.4,0,.2,1)", pseudoElement: "::view-transition-new(root)" },
+      { duration: 300, easing: "cubic-bezier(.4,0,.2,1)", pseudoElement: "::view-transition-new(root)" },
     );
   });
 }
