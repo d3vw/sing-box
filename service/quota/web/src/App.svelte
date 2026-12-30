@@ -100,6 +100,19 @@
 
   onMount(() => {
     if (!page.data) refresh();
+    // Opening the page, the sections of the tab shown rise in one after another.
+    if (!reduced) {
+      document.querySelectorAll<HTMLElement>(`#view-${ui.view} :is(.main, .cxv) > *`).forEach((el, i) => {
+        el.animate([{ opacity: 0, translate: "0 14px" }, { opacity: 1, translate: "0 0" }], { duration: 520, delay: i * 70, easing: EASE, fill: "backwards" });
+      });
+    }
+    // Chrome loads a page out of sight while its address is still being typed,
+    // and a link can open in a background tab: the entry waits to be seen.
+    if (document.hidden) {
+      const entry = document.getAnimations();
+      for (const a of entry) a.pause();
+      document.addEventListener("visibilitychange", () => entry.forEach((a) => a.play()), { once: true });
+    }
     const onHash = () => show(fromHash(), false);
     window.addEventListener("hashchange", onHash);
     // Refresh every minute, and the "updated n min ago" lines every 15 seconds.
