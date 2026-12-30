@@ -16,17 +16,20 @@
   const data = $derived(page.data);
   const root = document.documentElement;
 
-  // The page has tabs: traffic, outbound and connections, the latter two
-  // only where the portal offers them. #outbound and #connections in the
-  // address open them directly.
-  const hashes: Partial<Record<View, string>> = { ob: "#outbound", cx: "#connections" };
-  const has = (v: View) => v === "main" || (v === "ob" && !!data?.outbound) || (v === "cx" && !!data?.conns);
+  // The page has tabs: traffic, outbound, connections and, for admins, users,
+  // each only where the portal offers it. #outbound, #connections and #users
+  // in the address open them directly.
+  const hashes: Partial<Record<View, string>> = { ob: "#outbound", cx: "#connections", us: "#users" };
+  const users = $derived(!!data?.users?.length || !!data?.server);
+  // An admin without a quota of their own has no traffic page.
+  const home = $derived<View>(data && !data.self && users ? "us" : "main");
+  const has = (v: View) => (v === "main" && home === "main") || (v === "us" && users) || (v === "ob" && !!data?.outbound) || (v === "cx" && !!data?.conns);
   function fromHash(): View {
     for (const [k, h] of Object.entries(hashes)) if (location.hash === h) return k as View;
     return "main";
   }
   function show(v: View, push: boolean) {
-    if (!has(v)) v = "main";
+    if (!has(v)) v = home;
     swap(v);
     if (push) {
       try {
@@ -38,13 +41,15 @@
   // page's and the content slides in from the side of the tab picked, from
   // the right going right, from the left going back. A phone has no card,
   // only the slide; scrolled far down, it lands at the top of the new page.
-  const ORDER: View[] = ["main", "ob", "cx"];
+  const ORDER: View[] = ["main", "ob", "cx", "us"];
   const EASE = "cubic-bezier(.2,.7,.2,1)";
   let resize: Animation | null = null;
   const cardOf = (v: View) => document.querySelector<HTMLElement>(`#view-${v} > *`);
   function swap(v: View) {
     const prev = ui.view;
     if (v === prev) return;
+    // The traffic page's entry animation plays once, not on every return.
+    if (prev === "main") root.classList.remove("intro");
     // Mid-way through the last switch, start from the height seen now.
     const from = cardOf(prev)?.offsetHeight || 0;
     resize?.cancel();
@@ -73,7 +78,7 @@
   }
   ui.view = fromHash();
   $effect(() => {
-    if (data && !has(ui.view)) ui.view = "main";
+    if (data && !has(ui.view)) ui.view = home;
   });
   $effect(() => {
     for (const [k] of Object.entries(hashes)) root.classList.toggle("on-" + k, ui.view === k);
@@ -95,6 +100,19 @@
 
   onMount(() => {
     if (!page.data) refresh();
+    // Opening the page, the sections of the tab shown rise in one after another.
+    if (!reduced) {
+      document.querySelectorAll<HTMLElement>(`#view-${ui.view} :is(.main, .cxv) > *`).forEach((el, i) => {
+        el.animate([{ opacity: 0, translate: "0 14px" }, { opacity: 1, translate: "0 0" }], { duration: 520, delay: i * 70, easing: EASE, fill: "backwards" });
+      });
+    }
+    // Chrome loads a page out of sight while its address is still being typed,
+    // and a link can open in a background tab: the entry waits to be seen.
+    if (document.hidden) {
+      const entry = document.getAnimations();
+      for (const a of entry) a.pause();
+      document.addEventListener("visibilitychange", () => entry.forEach((a) => a.play()), { once: true });
+    }
     const onHash = () => show(fromHash(), false);
     window.addEventListener("hashchange", onHash);
     // Refresh every minute, and the "updated n min ago" lines every 15 seconds.
@@ -122,13 +140,14 @@
 </script>
 
 <div class="shell"><div class="pg">
-  {#if data && (data.outbound || data.conns)}
+  {#if data && (data.outbound || data.conns || (users && home === "main"))}
     <Header self={data.self} sub={data.subscription}>
       {#snippet tabs()}
         <Tabs value={ui.view} onpick={(v) => show(v, true)} items={[
-          { v: "main" as View, icon: "traffic" as const, label: t.vtMain },
+          ...(home === "main" ? [{ v: "main" as View, icon: "traffic" as const, label: t.vtMain }] : []),
           ...(data.outbound ? [{ v: "ob" as View, icon: "route" as const, label: t.vtOut, badge: activeNode ? activeNode.name : t.obDefault }] : []),
           ...(data.conns ? [{ v: "cx" as View, icon: "conns" as const, label: t.vtConns, badge: conns.snap ? conns.snap.active_count : data.conns.active }] : []),
+          ...(users ? [{ v: "us" as View, icon: "users" as const, label: t.vtUsers }] : []),
         ]} />
       {/snippet}
     </Header>
@@ -139,13 +158,15 @@
     <div class="view" id="view-main" role="tabpanel" aria-labelledby="tab-main">
       {#if !data.self && !data.users?.length}<div class="msg"><div class="card">{t.noQuota}</div></div>{/if}
       {#if data.self}<MainView {data} self={data.self} />{/if}
-      {#if data.users?.length || data.server}<Users users={data.users ?? []} server={data.server ?? null} />{/if}
     </div>
     {#if data.outbound}
       <div class="view" id="view-ob" role="tabpanel" aria-labelledby="tab-ob"><OutboundView methods={data.outbound.methods} splits={!!data.outbound.splits} /></div>
     {/if}
     {#if data.conns}
       <div class="view" id="view-cx" role="tabpanel" aria-labelledby="tab-cx"><ConnectionsView initial={data.conns} nqKey={data.self ? data.self.tag + "/" + data.self.name : null} /></div>
+    {/if}
+    {#if users}
+      <div class="view" id="view-us" role="tabpanel" aria-labelledby="tab-us"><Users users={data.users ?? []} server={data.server ?? null} /></div>
     {/if}
   {/if}
 </div></div>

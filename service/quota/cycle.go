@@ -87,6 +87,30 @@ func (m *Manager) NextReset(now time.Time) (resetAt time.Time, ok bool) {
 	return resetAt, ok
 }
 
+// cyclePassed returns how much of the user's quota cycle has passed, 0 to 1: the
+// time since usage last started from zero over the time until it next does or
+// the service period ends. It is false when the cycle has no known start or end.
+func (m *Manager) cyclePassed(state *UserState, now time.Time) (float64, bool) {
+	start, end := state.StartDate, state.ExpiresAt
+	var resetAt time.Time
+	if m.resetDay != 0 {
+		if cycle := cycleStartAt(m.resetDay, now); cycle.After(start) {
+			start = cycle
+		}
+		resetAt = nextResetAt(m.resetDay, now)
+	} else if state.MonthlyQuota {
+		start = monthlyQuotaCycleStart(state.StartDate, now)
+		resetAt = nextMonthlyQuotaAt(state.StartDate, start, now)
+	}
+	if !resetAt.IsZero() && (end.IsZero() || resetAt.Before(end)) {
+		end = resetAt
+	}
+	if start.IsZero() || now.Before(start) || !now.Before(end) {
+		return 0, false
+	}
+	return float64(now.Sub(start)) / float64(end.Sub(start)), true
+}
+
 // RollCycle resets every user's usage when now has entered a reset cycle
 // after the one usage was last counted in, and reports whether it did. The
 // first call only records the current cycle, so enabling reset_day or

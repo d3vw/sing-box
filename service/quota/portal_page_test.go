@@ -243,6 +243,9 @@ func TestPortalModernDashboard(t *testing.T) {
 	if page.Forecast.Left != "91 GB" || page.Forecast.Range != "91 GB" {
 		t.Fatalf("unexpected forecast: %+v", page.Forecast)
 	}
+	if page.Forecast.Pointer < 8.5 || page.Forecast.Pointer > 9.5 {
+		t.Fatalf("expected about 9%% used by the reset, got %v", page.Forecast.Pointer)
+	}
 	// 100 GB over 10 days is 10 GB a day, no day above it.
 	if page.Daily == nil || page.Daily.Budget != "10.0 GB" || page.Daily.Over != 0 || page.Daily.Today != "300 MB" {
 		t.Fatalf("unexpected daily chart: %+v", page.Daily)
@@ -268,7 +271,7 @@ func TestPortalModernDailyMarksDaysOverBudget(t *testing.T) {
 	if page.Daily.Over != 10 || !page.Daily.Bars[0].Hot || page.Daily.Bars[len(page.Daily.Bars)-1].Hot {
 		t.Fatalf("expected the ten past days over budget: %+v", page.Daily)
 	}
-	if page.Self.Tone != "err" || page.Forecast.Tone != "err" {
+	if page.Self.Tone != "err" || page.Forecast.Tone != "err" || page.Forecast.Pointer != 100 {
 		t.Fatalf("expected the forecast to warn: %+v", page.Forecast)
 	}
 }

@@ -62,6 +62,8 @@ export interface Forecast {
   left: string;
   range: string;
   perDay: string;
+  /** Where the ruler's pointer likely ends up, in percent of the quota; 100 when it runs out. */
+  pos: number;
   end: "reset" | "expiry";
   from: MonthDay | null;
   to: MonthDay | null;
@@ -159,6 +161,8 @@ export interface PageData {
   reset: Reset | null;
   expiry: Expiry | null;
   forecast: Forecast | null;
+  /** Where the ruler's pointer would be had the quota been used evenly since the cycle began, in percent. */
+  pace: number | null;
   daily: Daily | null;
   heat: Heat | null;
   vs: number | null;

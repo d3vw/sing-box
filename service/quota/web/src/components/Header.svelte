@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { fade } from "svelte/transition";
   import type { PageUser, Subscription as Sub } from "../lib/types";
-  import { dismissable, setLang, setTheme, tr, ui, type Theme } from "../lib/state.svelte";
+  import { dismissable, reduced, setLang, setTheme, tr, ui, type Theme } from "../lib/state.svelte";
   import type { Lang } from "../lib/i18n";
   import { ico } from "../lib/icons";
   import Seg from "./Seg.svelte";
@@ -42,7 +43,7 @@
         <div class="sub-wrap" bind:this={subBox}>
           <button type="button" class="sub-btn" aria-expanded={subOpen} aria-controls="sub-pop" aria-label={t.subscription} title={t.subscription}
             onclick={() => { subOpen = !subOpen; open = false; }}>{@html ico("qr", 18, 1.5)}<span>{t.subscription}</span></button>
-          {#if subOpen}<div class="sub-pop" id="sub-pop" role="dialog" aria-label={t.subscription}><Subscription {sub} /></div>{/if}
+          {#if subOpen}<div class="sub-pop" id="sub-pop" role="dialog" aria-label={t.subscription} out:fade={{ duration: reduced ? 0 : 120 }}><Subscription {sub} /></div>{/if}
         </div>
       {/if}
       <div class="hd-ctl" bind:this={box}>

@@ -84,8 +84,11 @@ type pageData struct {
 	Reset    *pageReset    `json:"reset"`
 	Expiry   *pageExpiry   `json:"expiry"`
 	Forecast *pageForecast `json:"forecast"`
-	Daily    *pageDaily    `json:"daily"`
-	Heat     *pageHeat     `json:"heat"`
+	// Pace is where the ruler's pointer would be had the quota been used
+	// evenly since the cycle began, in percent.
+	Pace  *float64   `json:"pace"`
+	Daily *pageDaily `json:"daily"`
+	Heat  *pageHeat  `json:"heat"`
 	// VsUsual is how much more (positive) or less today's usage so far is
 	// than the same time on previous days, in percent.
 	VsUsual      *int              `json:"vs"`
@@ -191,6 +194,9 @@ type pageForecast struct {
 	// percentile), told when the forecast expects it to last.
 	Range  string `json:"range"`
 	PerDay string `json:"perDay"`
+	// Pointer is where the ruler's pointer likely ends up, in percent of the
+	// quota; 100 when it likely runs out.
+	Pointer float64 `json:"pos"`
 	// End is what the forecast runs to: reset or expiry.
 	End string `json:"end"`
 	// From and To are the month and day the quota likely runs out between.
@@ -328,7 +334,7 @@ func (h *portalOutbound) buildPageAt(inboundTag, userName string, isAdmin bool, 
 			page.Heat, page.VsUsual = newPageHeat(usage)
 			page.Daily = newPageDaily(usage, snapshot.RemainingBytes, daysLeft, hasEnd)
 			if hasEnd {
-				page.Forecast = newPageForecast(usage, snapshot.RemainingBytes, daysLeft, now, endAt)
+				page.Forecast = newPageForecast(usage, snapshot.RemainingBytes, snapshot.QuotaBytes, daysLeft, now, endAt)
 				if page.Forecast != nil {
 					page.Forecast.End = endKind
 				}
@@ -339,6 +345,10 @@ func (h *portalOutbound) buildPageAt(inboundTag, userName string, isAdmin bool, 
 		}
 		page.Self = &user
 		if state := h.manager.userState(inboundTag, userName); state != nil {
+			if passed, ok := h.manager.cyclePassed(state, now); ok {
+				pace := passed * 100
+				page.Pace = &pace
+			}
 			if uri, ok := state.SubscriptionURI(); ok {
 				page.Subscription = newPageSubscription(uri)
 			}
@@ -764,7 +774,7 @@ func newPageDaily(usage shichenUsage, remain int64, daysLeft int, hasBudget bool
 	return daily
 }
 
-func newPageForecast(usage shichenUsage, remain int64, daysLeft int, now, resetAt time.Time) *pageForecast {
+func newPageForecast(usage shichenUsage, remain, quota int64, daysLeft int, now, resetAt time.Time) *pageForecast {
 	firstDay := historyDays - 1 - usage.Known
 	input := forecastInput{
 		Remain: remain,
@@ -783,11 +793,15 @@ func newPageForecast(usage shichenUsage, remain int64, daysLeft int, now, resetA
 		return nil
 	}
 	forecast := &pageForecast{
-		Tone:   result.tone(),
-		RunOut: result.RunOut,
-		Left:   formatApprox(result.LeftP50),
-		Range:  formatApproxRange(result.LeftP10, result.LeftP90),
-		PerDay: formatApprox(max(0, remain) / int64(max(1, daysLeft))),
+		Tone:    result.tone(),
+		RunOut:  result.RunOut,
+		Left:    formatApprox(result.LeftP50),
+		Range:   formatApproxRange(result.LeftP10, result.LeftP90),
+		PerDay:  formatApprox(max(0, remain) / int64(max(1, daysLeft))),
+		Pointer: 100,
+	}
+	if quota > 0 {
+		forecast.Pointer = 100 - float64(result.LeftP50)/float64(quota)*100
 	}
 	if result.HasOut {
 		today := usage.Dates[historyDays-1]
