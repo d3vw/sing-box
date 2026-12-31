@@ -105,6 +105,10 @@ func TestPortalModernPaceFollowsTheUsersCycle(t *testing.T) {
 	// The service began within this cycle.
 	state.StartDate = bjt(2026, 10, 12, 0, 0)
 	expect("start within the cycle", bjt(2026, 10, 14, 12, 0), 25)
+	// A renewal entered early still counts this cycle: 21 of Oct 1–22.
+	state.StartDate = bjt(2026, 11, 1, 0, 0)
+	expect("start ahead", bjt(2026, 10, 15, 0, 0), 14.0/21*100)
+	state.StartDate = bjt(2026, 10, 12, 0, 0)
 	// Without resets the service period is the cycle.
 	h.manager.SetResetDay(0)
 	state.StartDate, state.ExpiresAt = bjt(2026, 10, 1, 0, 0), bjt(2027, 1, 9, 0, 0)

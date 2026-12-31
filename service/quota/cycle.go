@@ -94,7 +94,9 @@ func (m *Manager) cyclePassed(state *UserState, now time.Time) (float64, bool) {
 	start, end := state.StartDate, state.ExpiresAt
 	var resetAt time.Time
 	if m.resetDay != 0 {
-		if cycle := cycleStartAt(m.resetDay, now); cycle.After(start) {
+		// A start_date still ahead, such as a renewal entered early, does
+		// not stop the reset cycle traffic counts in now.
+		if cycle := cycleStartAt(m.resetDay, now); cycle.After(start) || start.After(now) {
 			start = cycle
 		}
 		resetAt = nextResetAt(m.resetDay, now)
